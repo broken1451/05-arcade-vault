@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Press_Start_2P, JetBrains_Mono, Courier_Prime } from "next/font/google";
 import "./globals.css";
 import { SessionProvider } from "@/lib/session";
+import { Nav } from "@/components/nav";
+import { Footer } from "@/components/footer";
 
 const pressStart = Press_Start_2P({
   variable: "--font-press-start",
@@ -39,7 +41,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div className="av-bg" aria-hidden="true" />
         <div className="av-noise" aria-hidden="true" />
         <SessionProvider>
-          <div className="av-root">{children}</div>
+          <div className="av-root">
+            <Nav />
+            <main className="av-main">{children}</main>
+            <Footer />
+          </div>
         </SessionProvider>
       </body>
     </html>

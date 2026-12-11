@@ -15,4 +15,9 @@ https://github.com/Klerith/fernando-skills
 npx skills@latest add Klerith/fernando-skills
 ```
 
-## Hola Mundo
+## Commands
+
+- `npm run dev` — start dev server (Next.js with Turbopack)
+- `npm run build` / `npm start` — production build / serve
+- `npm run lint` — ESLint (flat config in `eslint.config.mjs`; there is no `--fix` baked into the script)
+- No test runner is configured yet.

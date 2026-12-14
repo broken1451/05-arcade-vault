@@ -1,6 +1,6 @@
 # SPEC 02 — Home de Arcade Vault y biblioteca en /games
 
-> **Estado:** aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01
 > **Fecha:** 2026-12-14
 > **Objetivo:** Poner en `/` el Home de `references/templates/home-about/home.jsx`, mover la biblioteca y sus rutas a `/games`, y añadir al menú "Acerca de" con una página provisional.
@@ -52,7 +52,7 @@ Antes de escribir código Next.js, leer la guía correspondiente en `node_module
 - [ ] `/` muestra, en este orden: hero, "¿Por qué Arcade Vault?" (4 tarjetas), juegos disponibles (6 tarjetas), estadísticas, actividad en vivo, precios con preguntas frecuentes y CTA final.
 - [ ] Las secciones bajo el hero aparecen al hacer scroll.
 - [ ] Cada botón y mini tarjeta del Home navega al destino indicado en el paso 4.
-- [ ] `/games` muestra los 9 juegos, y la búsqueda y el filtro por categoría siguen funcionando.
+- [ ] `/games` muestra los 8 juegos, y la búsqueda y el filtro por categoría siguen funcionando.
 - [ ] `/games/[id]` y `/games/[id]/jugar` funcionan, y un id inexistente muestra la página not-found.
 - [ ] `/juegos/bloque-buster` muestra la página not-found.
 - [ ] No queda ninguna referencia a `/juegos` en `app/`, `components/` ni `lib/`.
@@ -71,6 +71,7 @@ Antes de escribir código Next.js, leer la guía correspondiente en `node_module
 - **Sí:** copiar los textos y datos simulados de `home.jsx` tal cual. **No:** texto de relleno ni recortar secciones.
 - **Sí:** iniciar sesión y "jugar como invitado" siguen redirigiendo a `/`, que ahora es el Home.
 - **No:** redirecciones desde `/juegos/...`, porque el MVP no está publicado con esas URLs como compromiso.
+- **Cambio posterior (2026-12-14):** el Home pasa a `/home` y `/` redirige allí (`next.config.ts`). Donde este spec dice que el Home está en `/`, léase `/home`. "Inicio", el logo y el inicio de sesión apuntan a `/home`.
 
 ## Riesgos identificados
 

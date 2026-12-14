@@ -11,7 +11,7 @@ export function Nav() {
   const [open, setOpen] = useState(false);
 
   const links = [
-    { href: "/", label: "Inicio", active: pathname === "/" },
+    { href: "/home", label: "Inicio", active: pathname === "/home" },
     { href: "/games", label: "Games", active: pathname.startsWith("/games") },
     { href: "/salon", label: "Salón de la Fama", active: pathname.startsWith("/salon") },
     { href: "/about", label: "Acerca de", active: pathname.startsWith("/about") },
@@ -22,7 +22,7 @@ export function Nav() {
   return (
     <>
       <nav className="av-nav">
-        <Link href="/" className="logo" onClick={close}>
+        <Link href="/home" className="logo" onClick={close}>
           <div className="logo-mark"></div>
           <div className="logo-text neon-cyan">
             ARCADE <span className="neon-magenta">VAULT</span>

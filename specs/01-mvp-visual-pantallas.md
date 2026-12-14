@@ -1,6 +1,6 @@
 # SPEC 01 — MVP visual de Arcade Vault (todas las pantallas)
 
-> **Estado:** aprovado
+> **Estado:** Implementado
 > **Depende de:** ninguna (el estilo base ya vive en `app/globals.css` y las fuentes en `app/layout.tsx`)
 > **Fecha:** 2026-12-11
 > **Objetivo:** Portar a Next.js App Router las cinco pantallas de `references/templates/` (biblioteca, detalle, reproductor, auth y salón de la fama) como MVP solo visual, sin implementar ningún juego.

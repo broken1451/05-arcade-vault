@@ -12,7 +12,7 @@ export default function NotFound() {
       <p style={{ color: "var(--ink-faint)", marginBottom: 32 }}>
         La página que buscas no existe en el Vault.
       </p>
-      <Link href="/" className="btn">
+      <Link href="/games" className="btn">
         VOLVER AL VAULT
       </Link>
     </div>

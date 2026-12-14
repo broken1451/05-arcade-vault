@@ -10,27 +10,30 @@ export function Nav() {
   const { user, signOut } = useSession();
   const [open, setOpen] = useState(false);
 
-  const isLibrary = pathname === "/" || pathname.startsWith("/juegos");
-  const isHall = pathname.startsWith("/salon");
+  const links = [
+    { href: "/home", label: "Inicio", active: pathname === "/home" },
+    { href: "/games", label: "Games", active: pathname.startsWith("/games") },
+    { href: "/salon", label: "Salón de la Fama", active: pathname.startsWith("/salon") },
+    { href: "/about", label: "Acerca de", active: pathname.startsWith("/about") },
+  ];
   const isAuth = pathname.startsWith("/auth");
   const close = () => setOpen(false);
 
   return (
     <>
       <nav className="av-nav">
-        <Link href="/" className="logo" onClick={close}>
+        <Link href="/home" className="logo" onClick={close}>
           <div className="logo-mark"></div>
           <div className="logo-text neon-cyan">
             ARCADE <span className="neon-magenta">VAULT</span>
           </div>
         </Link>
         <div className="links">
-          <Link href="/" className={isLibrary ? "active" : ""}>
-            Biblioteca
-          </Link>
-          <Link href="/salon" className={isHall ? "active" : ""}>
-            Salón de la Fama
-          </Link>
+          {links.map((l) => (
+            <Link key={l.href} href={l.href} className={l.active ? "active" : ""}>
+              {l.label}
+            </Link>
+          ))}
         </div>
         <div className="spacer"></div>
         <div className="coin-counter">
@@ -61,12 +64,11 @@ export function Nav() {
         <div className="pixel neon-cyan" style={{ fontSize: 11, marginBottom: 16 }}>
           MENÚ
         </div>
-        <Link href="/" className={isLibrary ? "active" : ""} onClick={close}>
-          Biblioteca
-        </Link>
-        <Link href="/salon" className={isHall ? "active" : ""} onClick={close}>
-          Salón de la Fama
-        </Link>
+        {links.map((l) => (
+          <Link key={l.href} href={l.href} className={l.active ? "active" : ""} onClick={close}>
+            {l.label}
+          </Link>
+        ))}
         <Link href="/auth" className={isAuth ? "active" : ""} onClick={close}>
           {user ? "Cuenta" : "Iniciar Sesión"}
         </Link>

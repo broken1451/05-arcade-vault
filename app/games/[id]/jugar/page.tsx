@@ -7,7 +7,7 @@ export function generateStaticParams() {
   return GAMES.map((g) => ({ id: g.id }));
 }
 
-export default function PlayPage({ params }: PageProps<"/juegos/[id]/jugar">) {
+export default function PlayPage({ params }: PageProps<"/games/[id]/jugar">) {
   return (
     <Suspense fallback={<div className="av-player" aria-busy="true" />}>
       <Player params={params} />
@@ -15,7 +15,7 @@ export default function PlayPage({ params }: PageProps<"/juegos/[id]/jugar">) {
   );
 }
 
-async function Player({ params }: Pick<PageProps<"/juegos/[id]/jugar">, "params">) {
+async function Player({ params }: Pick<PageProps<"/games/[id]/jugar">, "params">) {
   const { id } = await params;
   const game = GAMES.find((g) => g.id === id);
   if (!game) notFound();

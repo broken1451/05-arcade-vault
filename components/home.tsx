@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useReveal } from "@/components/use-reveal";
 import { GAMES, type Game, type NeonColor } from "@/lib/games";
 
 type IconKind = "GAMEPAD" | "FREE" | "TROPHY" | "ROCKET";
@@ -42,29 +42,6 @@ const FAQS = [
   { q: "¿NECESITO CREAR CUENTA?", a: "No. Puedes jugar como invitado. Si quieres guardar tu puntuación y aparecer en el ranking, regístrate en 10 segundos." },
   { q: "¿CÓMO SOBREVIVEN SIN COBRAR?", a: "Es un proyecto comunitario. Si te gusta, compártelo. Esa es toda la moneda que aceptamos." },
 ];
-
-// Muestra cada sección ".reveal" la primera vez que entra en pantalla
-function useReveal() {
-  const rootRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) {
-            e.target.classList.add("in");
-            io.unobserve(e.target);
-          }
-        });
-      },
-      { threshold: 0.12 },
-    );
-    rootRef.current?.querySelectorAll(".reveal").forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, []);
-
-  return rootRef;
-}
 
 function FloatingSilhouettes() {
   // Decorative pixel silhouettes of classic arcade shapes

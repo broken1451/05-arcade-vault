@@ -1,9 +1,13 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { AsteroidsGame } from "@/components/asteroids-game";
-import { AsteroidsStart } from "@/components/asteroids-start";
-import type { GameStats } from "@/lib/asteroids/engine";
+import { GameCanvas } from "@/components/games/game-canvas";
+import { GameStart } from "@/components/games/game-start";
+import { getRealGame } from "@/components/games/registry";
+import { CaidaOptions } from "@/components/games/caida-options";
+import { START_LEVELS, useScreenTheme, useSkin, useStartLevel } from "@/components/games/preferences";
+import { CHALLENGES } from "@/lib/caida/challenges";
+import type { ChallengeOutcome, GameOptions, GameStats } from "@/lib/engine";
 import { saveScore } from "@/lib/data/scores";
 import type { Game } from "@/lib/games";
 import { useSession } from "@/lib/session";
@@ -11,11 +15,21 @@ import { createClient } from "@/lib/supabase/client";
 const fmt = (n: number) => n.toLocaleString("es-ES");
 export function GamePlayer({ game }: { game: Game }) {
   const { user } = useSession();
-  // Único juego real; el resto usa la arena simulada.
-  const isAsteroids = game.id === "asteroides";
-  const [score, setScore] = useState(0);
-  const [lives, setLives] = useState(3);
+  const real = getRealGame(game.id); // sin entrada, la arena es simulada
+  const initialStats: GameStats = { score: 0, ...(real?.hud ?? { lives: 3 }) };
+  const [stats, setStats] = useState(initialStats);
+  const { score, lives, lines } = stats;
   const [paused, setPaused] = useState(false);
+  const [savedTheme] = useScreenTheme();
+  const [skin] = useSkin();
+  const [startLevel, setStartLevel] = useStartLevel();
+  const theme = real?.extras ? savedTheme : "neon";
+  const [challenge, setChallenge] = useState<GameOptions["challenge"]>(null);
+  const [outcome, setOutcome] = useState<ChallengeOutcome>();
+  const [showControls, setShowControls] = useState(false);
+  const nextLevel = challenge && outcome?.won
+    ? CHALLENGES.find((c) => c.id === challenge.id)?.levels[challenge.level + 1] && challenge.level + 1
+    : undefined;
   const [over, setOver] = useState(false);
   const [editedName, setEditedName] = useState<string | null>(null);
   const [save, setSave] = useState<"idle" | "saving" | "saved" | "error">(
@@ -24,23 +38,26 @@ export function GamePlayer({ game }: { game: Game }) {
   // Identifica el guardado en curso. Evita filas duplicadas y que una
   // respuesta tardía marque como guardada la partida siguiente.
   const pendingSave = useRef<symbol | null>(null);
-  const [engineLevel, setEngineLevel] = useState(1);
   const [run, setRun] = useState(0); // cambia para remontar el juego real
   const [started, setStarted] = useState(false); // pantalla de inicio superada
-  const waiting = isAsteroids && !started;
-  const playing = isAsteroids && started && !over;
+  const waiting = real !== undefined && !started;
+  const playing = real !== undefined && started && !over;
   // La sesión se hidrata tras el primer render, así que el nombre se deriva
   // en lugar de copiarse a un estado inicial.
   const name = editedName ?? user?.name.slice(0, 10) ?? "INVITADO";
-  const level = isAsteroids ? engineLevel : 1 + Math.floor(score / 2500);
+  const level = real ? (stats.level ?? 1) : 1 + Math.floor(score / 2500);
   useEffect(() => {
-    if (isAsteroids || over || paused) return;
+    if (real || over || paused) return;
     const t = setInterval(
-      () => setScore((s) => s + Math.floor(10 + Math.random() * 90)),
+      () =>
+        setStats((s) => ({
+          ...s,
+          score: s.score + Math.floor(10 + Math.random() * 90),
+        })),
       220,
     );
     return () => clearInterval(t);
-  }, [isAsteroids, over, paused]);
+  }, [real, over, paused]);
   // Pausa con P/Esc y automática al perder el foco; nunca se reanuda sola.
   useEffect(() => {
     if (!playing) return;
@@ -63,35 +80,35 @@ export function GamePlayer({ game }: { game: Game }) {
     };
   }, [playing]);
   const restart = () => {
-    setScore(0);
-    setLives(3);
+    setStats(initialStats);
     setPaused(false);
     setOver(false);
     pendingSave.current = null;
     setSave("idle");
-    setEngineLevel(1);
+    setOutcome(undefined);
+    setShowControls(false);
     setRun((r) => r + 1);
   };
-  const handleStats = (stats: GameStats) => {
-    setScore(stats.score);
-    setLives(stats.lives);
-    setEngineLevel(stats.level);
+  // Cambiar de modo o de nivel vuelve a la pantalla de inicio.
+  const selectChallenge = (next: GameOptions["challenge"]) => {
+    restart();
+    setChallenge(next);
+    setStarted(false);
   };
   // Al navegar, Next oculta la ruta sin desmontarla y el motor se destruye:
   // la partida se reinicia también en React.
   useLayoutEffect(() => {
-    if (!isAsteroids) return;
+    if (!real) return;
     return () => {
-      setScore(0);
-      setLives(3);
-      setEngineLevel(1);
+      setStats({ score: 0, ...real.hud });
       setPaused(false);
       setOver(false);
       pendingSave.current = null;
       setSave("idle");
+      setOutcome(undefined);
       setStarted(false);
     };
-  }, [isAsteroids]);
+  }, [real]);
   const handleSave = async () => {
     if (pendingSave.current) return;
     const request = Symbol();
@@ -121,10 +138,18 @@ export function GamePlayer({ game }: { game: Game }) {
             <div className="l">Puntuación</div>
             <div className="v">{fmt(score)}</div>
           </div>
-          <div className="hud-stat lives">
-            <div className="l">Vidas</div>
-            <div className="v">{"♥ ".repeat(lives).trim() || "—"}</div>
-          </div>
+          {lives !== undefined && (
+            <div className="hud-stat lives">
+              <div className="l">Vidas</div>
+              <div className="v">{"♥ ".repeat(lives).trim() || "—"}</div>
+            </div>
+          )}
+          {lines !== undefined && (
+            <div className="hud-stat">
+              <div className="l">Líneas</div>
+              <div className="v">{lines}</div>
+            </div>
+          )}
           <div className="hud-stat level">
             <div className="l">Nivel</div>
             <div className="v">{String(level).padStart(2, "0")}</div>
@@ -152,16 +177,31 @@ export function GamePlayer({ game }: { game: Game }) {
           </Link>
         </div>
       </div>
+      {real?.extras && (
+        <CaidaOptions challenge={challenge} onChallenge={selectChallenge} locked={playing} />
+      )}
       <div className="crt">
-        <div className="crt-screen">
-          {waiting ? (
-            <AsteroidsStart onStart={() => setStarted(true)} />
-          ) : isAsteroids ? (
-            <AsteroidsGame
+        <div className="crt-screen" data-theme={theme} data-skin={real?.extras ? skin : undefined}>
+          {real && !started ? (
+            <GameStart
+              title={real.title}
+              controls={real.controls}
+              prompt={real.startPrompt}
+              onStart={() => setStarted(true)}
+            />
+          ) : real ? (
+            <GameCanvas
               key={run}
+              create={real.create}
               paused={paused || over}
-              onStats={handleStats}
-              onGameOver={() => setOver(true)}
+              theme={theme}
+              skin={skin}
+              options={{ startLevel: Number(startLevel), challenge }}
+              onStats={setStats}
+              onGameOver={(_, result) => {
+                setOutcome(result);
+                setOver(true);
+              }}
             />
           ) : (
             <div className="game-arena">
@@ -172,16 +212,59 @@ export function GamePlayer({ game }: { game: Game }) {
               <div className="player-ship"></div>
             </div>
           )}
-          {paused && (
-            <div className="crt-content" style={{ background: "rgba(0,0,0,0.6)", zIndex: 5 }}>
-              <div>
+          {paused && !over && (
+            <div className="crt-content" style={{ background: "var(--scrim)", zIndex: 5 }}>
+              <div className="pause-menu">
                 <div className="pixel neon-yellow" style={{ fontSize: 22 }}>EN PAUSA</div>
-                <div
-                  className="mono"
-                  style={{ fontSize: 11, color: "var(--ink-dim)", marginTop: 10, letterSpacing: "0.16em" }}
-                >
-                  {isAsteroids ? "PULSA P, ESC O REANUDAR" : "PULSA REANUDAR PARA CONTINUAR"}
-                </div>
+                {!real?.extras ? (
+                  <div
+                    className="mono"
+                    style={{ fontSize: 11, color: "var(--ink-dim)", marginTop: 10, letterSpacing: "0.16em" }}
+                  >
+                    {real ? "PULSA P, ESC O REANUDAR" : "PULSA REANUDAR PARA CONTINUAR"}
+                  </div>
+                ) : showControls ? (
+                  <>
+                    <ul>
+                      {real.controls.map(({ keys, action }) => (
+                        <li key={action}>
+                          <b>{keys.join(" ")}</b> {action}
+                        </li>
+                      ))}
+                    </ul>
+                    <button type="button" className="btn" onClick={() => setShowControls(false)}>
+                      VOLVER
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button type="button" className="btn" onClick={() => setPaused(false)}>
+                      REANUDAR
+                    </button>
+                    <button type="button" className="btn" onClick={restart}>
+                      REINICIAR
+                    </button>
+                    <button type="button" className="btn" onClick={() => setShowControls(true)}>
+                      VER CONTROLES
+                    </button>
+                    {!challenge && (
+                      <label>
+                        Nivel inicial (próxima partida)
+                        <select
+                          value={startLevel}
+                          onChange={(e) => {
+                            setStartLevel(e.target.value as typeof startLevel);
+                            e.target.blur();
+                          }}
+                        >
+                          {START_LEVELS.map((n) => (
+                            <option key={n}>{n}</option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                  </>
+                )}
               </div>
             </div>
           )}
@@ -195,10 +278,12 @@ export function GamePlayer({ game }: { game: Game }) {
       {over && (
         <div className="modal-bd">
           <div className="modal">
-            <h2>FIN DEL JUEGO</h2>
+            <h2>{outcome ? (outcome.won ? "¡VICTORIA!" : "DERROTA") : "FIN DEL JUEGO"}</h2>
             <div className="final-label">PUNTUACIÓN FINAL</div>
             <div className="final">{fmt(score)}</div>
-            {!game.hasLeaderboard ? (
+            {challenge ? (
+              <div className="mono modal-note">{outcome?.text ?? "DESAFÍO ABANDONADO"}</div>
+            ) : !game.hasLeaderboard ? (
               <div className="mono modal-note">
                 ESTE JUEGO AÚN NO TIENE RANKING
               </div>
@@ -237,6 +322,14 @@ export function GamePlayer({ game }: { game: Game }) {
               <button type="button" className="btn" onClick={restart}>
                 JUGAR DE NUEVO
               </button>
+              {challenge && nextLevel !== undefined && (
+                <button type="button" className="btn yellow" onClick={() => {
+                  restart();
+                  setChallenge({ id: challenge.id, level: nextLevel });
+                }}>
+                  SIGUIENTE NIVEL
+                </button>
+              )}
               <Link href="/games" className="btn magenta">
                 VOLVER AL VAULT
               </Link>

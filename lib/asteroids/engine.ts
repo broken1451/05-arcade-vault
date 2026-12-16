@@ -1,20 +1,6 @@
 // Porte de references/started-games/02-asteroids/game.js.
 // Nada toca `window` ni `document` hasta llamar a createAsteroids.
-export interface GameStats {
-  score: number;
-  lives: number;
-  level: number;
-}
-export interface EngineCallbacks {
-  onStats: (stats: GameStats) => void; // solo cuando cambia algún valor
-  onGameOver: (finalScore: number) => void; // una vez por partida
-}
-export interface AsteroidsEngine {
-  start: () => void; // partida nueva desde cero
-  pause: () => void;
-  resume: () => void;
-  destroy: () => void; // cancela el bucle y quita los listeners
-}
+import type { EngineCallbacks, GameEngine, GameStats } from "@/lib/engine";
 // Mundo lógico
 const W = 800;
 const H = 600;
@@ -44,7 +30,7 @@ const isTextField = (target: EventTarget | null) =>
 export function createAsteroids(
   canvas: HTMLCanvasElement,
   callbacks: EngineCallbacks,
-): AsteroidsEngine {
+): GameEngine {
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Canvas 2D no disponible");
   const ctx: CanvasRenderingContext2D = context;

@@ -30,6 +30,10 @@
   --magenta: #ff006e;
   --yellow: #f5ff00;
   --green: #00ff88;
+  --red: #ff3b3b;
+  --blue: #3d6bff;
+  --orange: #ff8a00;
+  --violet: #b14dff;
   --gold: #ffcf3a;
   --silver: #c7d0e0;
   --bronze: #d97a3a;
@@ -633,7 +637,7 @@ a { color: inherit; text-decoration: none; }
 .hud-stat .v { font-family: var(--pixel); font-size: 16px; color: var(--cyan); text-shadow: 0 0 6px rgba(0,245,255,0.5); }
 .hud-stat.lives .v { color: var(--magenta); text-shadow: 0 0 6px rgba(255,0,110,0.5); }
 .hud-stat.level .v { color: var(--yellow); text-shadow: 0 0 6px rgba(245,255,0,0.5); }
-.hud-actions { display: flex; gap: 10px; }
+.hud-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
 .crt {
   position: relative;
@@ -654,8 +658,10 @@ a { color: inherit; text-decoration: none; }
 }
 .crt-screen {
   position: relative;
+  --screen: #000;
+  --scrim: rgba(0,0,0,0.6);
   aspect-ratio: 4 / 3;
-  background: #000;
+  background: var(--screen);
   border-radius: 12px / 28px;
   overflow: hidden;
   box-shadow: inset 0 0 60px rgba(0,0,0,0.9), inset 0 0 20px rgba(0,245,255,0.15);
@@ -673,6 +679,53 @@ a { color: inherit; text-decoration: none; }
   background: radial-gradient(120% 90% at 50% 50%, transparent 60%, rgba(0,0,0,0.65));
   pointer-events: none;
 }
+/* temas: redefinen las variables solo en la pantalla y en su muestra del selector */
+:is(.crt-screen, .theme-swatch)[data-theme="light"] {
+  --screen: #e4e4f0; --scrim: rgba(228,228,240,0.88);
+  --ink: #1a1a2e; --ink-dim: #4c4c7a; --line: #7777a4; --line-2: #c4c4da;
+  --cyan: #00707d; --yellow: #806600; --violet: #7b1fd1; --green: #007a46;
+  --red: #c8172a; --blue: #2448d8; --orange: #b85300; --silver: #566075;
+}
+:is(.crt-screen, .theme-swatch)[data-theme="lcd"] {
+  --screen: #9bbc0f; --scrim: rgba(155,188,15,0.9);
+  --ink: #0f380f; --ink-dim: #1f4a1f; --line: #306230; --line-2: #8bac0f;
+  --cyan: #0f380f; --yellow: #1c4a1c; --violet: #27572a; --green: #306230;
+  --red: #123f2a; --blue: #2b4d0c; --orange: #3f5f0a; --silver: #4a6b12;
+}
+:is(.crt-screen, .theme-swatch)[data-theme="amber"] {
+  --screen: #140b00; --scrim: rgba(20,11,0,0.85);
+  --ink: #ffd68a; --ink-dim: #c98a2a; --line: #7a4d0a; --line-2: #2b1a03;
+  --cyan: #ffb000; --yellow: #ffd866; --violet: #e07b00; --green: #ffc233;
+  --red: #ff7a1a; --blue: #c9860a; --orange: #ff9a3c; --silver: #ffe8b8;
+}
+:is(.crt-screen, .theme-swatch)[data-theme="sunset"] {
+  --screen: #1d0b33; --scrim: rgba(29,11,51,0.85);
+  --ink: #ffe9f5; --ink-dim: #c79ad9; --line: #8a3d8f; --line-2: #381a55;
+  --cyan: #5ce1e6; --yellow: #ffd166; --violet: #c77dff; --green: #7ef0a8;
+  --red: #ff4d80; --blue: #7b8cff; --orange: #ff8c61; --silver: #e6d5f5;
+}
+.crt-screen:is([data-theme="light"], [data-theme="lcd"]) { box-shadow: inset 0 0 30px rgba(0,0,0,0.2); }
+.crt-screen:is([data-theme="light"], [data-theme="lcd"])::before,
+.crt-screen:is([data-theme="light"], [data-theme="lcd"])::after { display: none; }
+.crt-screen:not([data-theme="neon"]) :is(.neon-cyan, .neon-yellow) { text-shadow: none; }
+.game-options {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px;
+  margin-bottom: 18px;
+  font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim);
+}
+.game-options label, .game-options .sound { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
+.game-options :is(select, button), .pause-menu select {
+  min-width: 0; padding: 6px 10px;
+  font: inherit; color: var(--ink); background: var(--bg-2); border: 1px solid var(--line); cursor: pointer;
+}
+.game-options select:disabled { opacity: 0.45; cursor: default; }
+.game-options input { width: 90px; accent-color: var(--cyan); }
+.game-options p { flex-basis: 100%; margin: 0; text-transform: none; letter-spacing: 0; font-size: 12px; }
+.pause-menu { display: flex; flex-direction: column; align-items: center; gap: 2%; max-height: 100%; overflow: auto; padding: 12px; }
+.pause-menu > * + * { margin-top: 10px; }
+.pause-menu label { display: flex; align-items: center; gap: 8px; font-size: 9px; color: var(--ink-dim); }
+.pause-menu select { background: var(--screen); }
+.pause-menu ul { margin: 12px 0 0; padding: 0; list-style: none; columns: 2; font: 11px/1.9 var(--mono); color: var(--ink); text-align: left; }
 .crt-content {
   position: absolute; inset: 0;
   display: flex; align-items: center; justify-content: center;
@@ -698,20 +751,22 @@ a { color: inherit; text-decoration: none; }
   background: var(--green); box-shadow: 0 0 6px var(--green);
 }
 
-/* pantalla de inicio de Asteroides; las medidas siguen el ancho de la CRT */
-.ast-start {
+/* pantalla de inicio de los juegos reales; las medidas siguen el ancho de la CRT */
+.game-start {
   position: absolute; inset: 0;
   container-type: inline-size;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   text-align: center;
   font-family: var(--pixel);
 }
-.ast-start h2 { margin: 0 0 5cqw; font-size: clamp(18px, 5cqw, 40px); }
-.ast-start dl { display: grid; gap: 2cqw; margin: 0 0 6cqw; font-size: clamp(8px, 1.5cqw, 12px); }
-.ast-start dl > div { display: grid; grid-template-columns: 20cqw 20cqw; align-items: center; gap: 3cqw; }
-.ast-start dt { display: flex; justify-content: flex-end; gap: 1cqw; }
-.ast-start dd { margin: 0; text-align: left; text-transform: uppercase; color: var(--ink-dim); }
-.ast-start kbd {
+.game-start h2 { margin: 0 0 5cqw; font-size: clamp(18px, 5cqw, 40px); }
+.game-start dl { display: grid; gap: 2cqw; margin: 0 0 6cqw; font-size: clamp(8px, 1.5cqw, 12px); }
+.game-start dl > div { display: grid; grid-template-columns: 20cqw 20cqw; align-items: center; gap: 3cqw; }
+.game-start dt { display: flex; justify-content: flex-end; gap: 1cqw; }
+.game-start dl.two { grid-template-columns: auto auto; column-gap: 6cqw; row-gap: 1.2cqw; }
+.game-start dl.two > div { grid-template-columns: 17cqw 18cqw; gap: 1.5cqw; }
+.game-start dd { margin: 0; text-align: left; text-transform: uppercase; color: var(--ink-dim); }
+.game-start kbd {
   min-width: 2.8em;
   padding: 0.7em 0.8em;
   font-family: var(--mono);
@@ -723,13 +778,13 @@ a { color: inherit; text-decoration: none; }
   border-bottom-width: 4px;
   border-radius: 6px;
 }
-.ast-start p {
+.game-start p {
   margin: 0;
   font-size: clamp(9px, 2cqw, 16px);
   animation: pxblink 1.2s steps(1) infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .ast-start p { animation: none; }
+  .game-start p { animation: none; }
 }
 
 /* fake in-screen game */

@@ -1,12 +1,18 @@
 "use client";
 import { useEffect, useEffectEvent } from "react";
-const CONTROLS = [
-  { keys: ["←", "→"], action: "Rotar" },
-  { keys: ["↑"], action: "Propulsar" },
-  { keys: ["Espacio"], action: "Disparar" },
-  { keys: ["P", "Esc"], action: "Pausa" },
-];
-export function AsteroidsStart({ onStart }: Readonly<{ onStart: () => void }>) {
+import type { GameControl } from "@/components/games/registry";
+interface GameStartProps {
+  title: string;
+  controls: GameControl[];
+  prompt: string;
+  onStart: () => void;
+}
+export function GameStart({
+  title,
+  controls,
+  prompt,
+  onStart,
+}: Readonly<GameStartProps>) {
   const handleStart = useEffectEvent(onStart);
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -19,10 +25,10 @@ export function AsteroidsStart({ onStart }: Readonly<{ onStart: () => void }>) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
   return (
-    <div className="ast-start">
-      <h2 className="neon-cyan">ASTEROIDES</h2>
-      <dl>
-        {CONTROLS.map(({ keys, action }) => (
+    <div className="game-start">
+      <h2 className="neon-cyan">{title}</h2>
+      <dl className={controls.length > 6 ? "two" : undefined}>
+        {controls.map(({ keys, action }) => (
           <div key={action}>
             <dt>
               {keys.map((k) => (
@@ -33,7 +39,7 @@ export function AsteroidsStart({ onStart }: Readonly<{ onStart: () => void }>) {
           </div>
         ))}
       </dl>
-      <p className="neon-yellow">PULSA ESPACIO PARA EMPEZAR</p>
+      <p className="neon-yellow">{prompt}</p>
     </div>
   );
 }

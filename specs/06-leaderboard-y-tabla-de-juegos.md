@@ -1,6 +1,6 @@
 # SPEC 06 — Leaderboard y tabla de juegos
 
-> **Estado:** borrador
+> **Estado:** aprobado
 > **Depende de:** SPEC 04, SPEC 05
 > **Fecha:** 2026-12-16
 > **Objetivo:** Guardar el catálogo de juegos y las puntuaciones de Asteroides en Supabase, y mostrar un leaderboard real en el Salón de la Fama y en el detalle de cada juego.

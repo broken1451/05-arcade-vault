@@ -1,6 +1,5 @@
 export type Category = "ARCADE" | "PUZZLE" | "SHOOTER" | "VERSUS";
 export type NeonColor = "cyan" | "magenta" | "green" | "yellow";
-
 export interface Game {
   id: string;
   title: string;
@@ -12,14 +11,12 @@ export interface Game {
   best: number;
   plays: string;
 }
-
 export interface ScoreRow {
   rank: number;
   name: string;
   score: number;
   date: string;
 }
-
 export const GAMES: Game[] = [
   {
     id: "bloque-buster",
@@ -110,15 +107,12 @@ export const GAMES: Game[] = [
     plays: "4.2K",
   },
 ];
-
 export const CATS = ["TODOS", "ARCADE", "PUZZLE", "SHOOTER", "VERSUS"] as const;
-
 export const PLAYERS: string[] = [
   "PX_KAI", "NEONFOX", "Z3R0COOL", "M00NRYU", "VAULT_07", "GLITCHA",
   "ATARI_KID", "CYBER_LU", "MAGENTA88", "SCANLINE", "BIT_LORD", "ARKADYA",
   "DROID_X", "RGB_QUEEN", "PIXEL_DAD", "RETROVIRA", "VECTORX", "JOY_STK",
 ];
-
 export function seededScores(seed: number, count = 12): ScoreRow[] {
   let s = seed;
   const rand = () => (s = (s * 9301 + 49297) % 233280) / 233280;

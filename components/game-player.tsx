@@ -1,12 +1,9 @@
 "use client";
-
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Game } from "@/lib/games";
 import { useSession } from "@/lib/session";
-
 const fmt = (n: number) => n.toLocaleString("es-ES");
-
 export function GamePlayer({ game }: { game: Game }) {
   const { user, saveScore } = useSession();
   const [score, setScore] = useState(0);
@@ -15,12 +12,10 @@ export function GamePlayer({ game }: { game: Game }) {
   const [over, setOver] = useState(false);
   const [editedName, setEditedName] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-
   // La sesión se hidrata tras el primer render, así que el nombre se deriva
   // en lugar de copiarse a un estado inicial.
   const name = editedName ?? user?.name ?? "INVITADO";
   const level = 1 + Math.floor(score / 2500);
-
   useEffect(() => {
     if (over || paused) return;
     const t = setInterval(
@@ -29,7 +24,6 @@ export function GamePlayer({ game }: { game: Game }) {
     );
     return () => clearInterval(t);
   }, [over, paused]);
-
   const restart = () => {
     setScore(0);
     setLives(3);
@@ -37,7 +31,6 @@ export function GamePlayer({ game }: { game: Game }) {
     setOver(false);
     setSaved(false);
   };
-
   return (
     <div className="av-player fade-in">
       <div className="player-hud">
@@ -71,7 +64,6 @@ export function GamePlayer({ game }: { game: Game }) {
           </Link>
         </div>
       </div>
-
       <div className="crt">
         <div className="crt-screen">
           <div className="game-arena">
@@ -101,7 +93,6 @@ export function GamePlayer({ game }: { game: Game }) {
           <span>CARGA · 1MB</span>
         </div>
       </div>
-
       {over && (
         <div className="modal-bd">
           <div className="modal">

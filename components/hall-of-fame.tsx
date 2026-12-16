@@ -1,12 +1,9 @@
 "use client";
-
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { GAMES, seededScores } from "@/lib/games";
 import { useSession } from "@/lib/session";
-
 const fmt = (n: number) => n.toLocaleString("es-ES");
-
 export function HallOfFame() {
   const { user } = useSession();
   const [tab, setTab] = useState(GAMES[0].id);
@@ -14,7 +11,6 @@ export function HallOfFame() {
   const game = GAMES.find((g) => g.id === tab) ?? GAMES[0];
   const youRank = 8 + (tab.length % 4);
   const youScore = (rows[5]?.score ?? 0) - 2400;
-
   return (
     <div className="av-hall fade-in">
       <div className="hall-head">
@@ -23,7 +19,6 @@ export function HallOfFame() {
           LOS NOMBRES QUE NUNCA SE BORRAN DE LA PANTALLA
         </p>
       </div>
-
       <div className="hall-tabs">
         {GAMES.map((g) => (
           <button
@@ -36,7 +31,6 @@ export function HallOfFame() {
           </button>
         ))}
       </div>
-
       <div className="podium">
         <div className="podium-slot silver">
           <div className="rank-num">02</div>
@@ -60,7 +54,6 @@ export function HallOfFame() {
           <div className="date">{rows[2].date}</div>
         </div>
       </div>
-
       <div className="hall-table">
         <div className="th">
           <div>RANGO</div>
@@ -94,7 +87,6 @@ export function HallOfFame() {
           </>
         )}
       </div>
-
       <div style={{ textAlign: "center", marginTop: 32 }}>
         <Link href="/games" className="btn lg">
           VOLVER A LA BIBLIOTECA

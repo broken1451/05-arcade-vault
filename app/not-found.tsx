@@ -1,5 +1,4 @@
 import Link from "next/link";
-
 export default function NotFound() {
   return (
     <div className="fade-in" style={{ textAlign: "center", padding: "120px 24px" }}>

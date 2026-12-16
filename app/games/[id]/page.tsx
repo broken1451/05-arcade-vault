@@ -2,11 +2,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { GAMES, seededScores } from "@/lib/games";
-
 export function generateStaticParams() {
   return GAMES.map((g) => ({ id: g.id }));
 }
-
 export default function GameDetailPage({ params }: PageProps<"/games/[id]">) {
   return (
     <Suspense fallback={<div className="av-detail" aria-busy="true" />}>
@@ -14,14 +12,11 @@ export default function GameDetailPage({ params }: PageProps<"/games/[id]">) {
     </Suspense>
   );
 }
-
 async function GameDetail({ params }: Pick<PageProps<"/games/[id]">, "params">) {
   const { id } = await params;
   const game = GAMES.find((g) => g.id === id);
   if (!game) notFound();
-
   const scores = seededScores(id.length * 17 + 3, 10);
-
   return (
     <div className="av-detail fade-in">
       <div>
@@ -65,7 +60,6 @@ async function GameDetail({ params }: Pick<PageProps<"/games/[id]">, "params">) 
           </div>
         </div>
       </div>
-
       <aside>
         <div className="leaderboard">
           <h3>MEJORES PUNTUACIONES</h3>

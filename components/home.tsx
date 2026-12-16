@@ -1,24 +1,19 @@
 "use client";
-
 import Link from "next/link";
 import { useReveal } from "@/components/use-reveal";
 import { GAMES, type Game, type NeonColor } from "@/lib/games";
-
 type IconKind = "GAMEPAD" | "FREE" | "TROPHY" | "ROCKET";
-
 const FEATURES: { i: IconKind; t: string; d: string; c: NeonColor }[] = [
   { i: "GAMEPAD", t: "JUEGOS CLÁSICOS", d: "Arkanoid, Tetris, Snake y muchos más. Los mejores arcades de todos los tiempos en un solo lugar.", c: "cyan" },
   { i: "FREE",    t: "100% GRATIS",      d: "Sin suscripciones, sin pagos ocultos. Todos los juegos disponibles de forma gratuita.", c: "yellow" },
   { i: "TROPHY",  t: "LADDER BOARDS",    d: "Compite con jugadores de todo el mundo. Escala el ranking y demuestra quién es el mejor.", c: "magenta" },
   { i: "ROCKET",  t: "SIEMPRE CRECIENDO",d: "Agregamos nuevos juegos constantemente. Vuelve seguido, siempre habrá algo nuevo que jugar.", c: "green" },
 ];
-
 const STATS = [
   { n: "12+", u: "JUEGOS", s: "Y CONTANDO" },
   { n: "MILES", u: "DE PARTIDAS", s: "JUGADAS CADA DÍA" },
   { n: "GLOBAL", u: "RANKING", s: "COMPITE CON EL MUNDO" },
 ];
-
 const RECENT_SCORES = [
   { p: "NEONFOX",  g: "Caída",       s: 184220, t: "hace 2 min",  c: "magenta" },
   { p: "PX_KAI",   g: "Glotón",      s: 96400,  t: "hace 5 min",  c: "yellow" },
@@ -28,7 +23,6 @@ const RECENT_SCORES = [
   { p: "ARKADYA",  g: "Serpentina",  s: 7820,   t: "hace 24 min", c: "green" },
   { p: "CYBER_LU", g: "Ranaria",     s: 18900,  t: "hace 31 min", c: "yellow" },
 ];
-
 const TOP_PLAYERS = [
   { r: 1, p: "NEONFOX",  s: 312840 },
   { r: 2, p: "PX_KAI",   s: 248110 },
@@ -36,13 +30,11 @@ const TOP_PLAYERS = [
   { r: 4, p: "VAULT_07", s: 154300 },
   { r: 5, p: "GLITCHA",  s: 138900 },
 ];
-
 const FAQS = [
   { q: "¿REALMENTE ES GRATIS?", a: "Sí. Arcade Vault es un proyecto sin fines de lucro hecho por amor a los clásicos. No hay versión \"premium\" escondida." },
   { q: "¿NECESITO CREAR CUENTA?", a: "No. Puedes jugar como invitado. Si quieres guardar tu puntuación y aparecer en el ranking, regístrate en 10 segundos." },
   { q: "¿CÓMO SOBREVIVEN SIN COBRAR?", a: "Es un proyecto comunitario. Si te gusta, compártelo. Esa es toda la moneda que aceptamos." },
 ];
-
 function FloatingSilhouettes() {
   // Decorative pixel silhouettes of classic arcade shapes
   return (
@@ -113,7 +105,6 @@ function FloatingSilhouettes() {
     </div>
   );
 }
-
 function MiniCard({ game }: { game: Game }) {
   return (
     <Link href={`/games/${game.id}`} className="mini-card">
@@ -127,7 +118,6 @@ function MiniCard({ game }: { game: Game }) {
     </Link>
   );
 }
-
 function FeatureIcon({ kind }: { kind: IconKind }) {
   // Pixel-style 12x12 SVG icons drawn from rects, glow per parent color
   const C = "currentColor";
@@ -168,10 +158,8 @@ function FeatureIcon({ kind }: { kind: IconKind }) {
   );
   return null;
 }
-
 export function Home() {
   const rootRef = useReveal();
-
   return (
     <div ref={rootRef} className="home fade-in">
       {/* HERO */}
@@ -198,7 +186,6 @@ export function Home() {
           </div>
         </div>
       </section>
-
       {/* WHY */}
       <section className="home-section reveal">
         <div className="section-head">
@@ -216,7 +203,6 @@ export function Home() {
           ))}
         </div>
       </section>
-
       {/* GAMES PREVIEW */}
       <section className="home-section reveal">
         <div className="section-head">
@@ -233,7 +219,6 @@ export function Home() {
           <Link className="btn lg" href="/games">VER TODOS LOS JUEGOS →</Link>
         </div>
       </section>
-
       {/* STATS */}
       <section className="home-stats reveal">
         <div className="stats-inner">
@@ -246,7 +231,6 @@ export function Home() {
           ))}
         </div>
       </section>
-
       {/* RECENT ACTIVITY / LEADERBOARD */}
       <section className="home-section reveal">
         <div className="section-head">
@@ -270,7 +254,6 @@ export function Home() {
               ))}
             </div>
           </div>
-
           <div className="activity-card">
             <div className="ac-head">
               <div className="ac-title pixel neon-magenta">▸ TOP JUGADORES · HOY</div>
@@ -289,7 +272,6 @@ export function Home() {
           </div>
         </div>
       </section>
-
       {/* PRICING */}
       <section className="home-section reveal">
         <div className="section-head">
@@ -318,7 +300,6 @@ export function Home() {
             <div className="pc-foot">No pedimos tarjeta. Nunca lo haremos.</div>
             <div className="pc-stamp pixel">FREE<br/>PLAY</div>
           </div>
-
           <div className="pricing-faq">
             {FAQS.map((f) => (
               <div key={f.q} className="faq-item">
@@ -329,7 +310,6 @@ export function Home() {
           </div>
         </div>
       </section>
-
       {/* FINAL CTA */}
       <section className="home-final reveal">
         <h2 className="final-title pixel">¿LISTO PARA JUGAR?</h2>

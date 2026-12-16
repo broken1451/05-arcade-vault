@@ -4,20 +4,12 @@ import type { ReactNode } from "react";
 export interface User {
   name: string;
 }
-export interface SavedScore {
-  game: string;
-  score: number;
-  name: string;
-  at: number;
-}
 interface SessionContextValue {
   user: User | null;
   login: (user: User) => void;
   signOut: () => void;
-  saveScore: (entry: Omit<SavedScore, "at">) => void;
 }
 const USER_KEY = "av_user";
-const SCORES_KEY = "av_scores";
 const SessionContext = createContext<SessionContextValue | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -43,16 +35,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       localStorage.removeItem(USER_KEY);
     } catch {}
   }, []);
-  const saveScore = useCallback((entry: Omit<SavedScore, "at">) => {
-    try {
-      const all = JSON.parse(localStorage.getItem(SCORES_KEY) || "[]") as SavedScore[];
-      all.push({ ...entry, at: Date.now() });
-      localStorage.setItem(SCORES_KEY, JSON.stringify(all));
-    } catch {}
-  }, []);
   const value = useMemo(
-    () => ({ user, login, signOut, saveScore }),
-    [user, login, signOut, saveScore],
+    () => ({ user, login, signOut }),
+    [user, login, signOut],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

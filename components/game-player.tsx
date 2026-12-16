@@ -1,14 +1,16 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AsteroidsGame } from "@/components/asteroids-game";
 import { AsteroidsStart } from "@/components/asteroids-start";
 import type { GameStats } from "@/lib/asteroids/engine";
+import { saveScore } from "@/lib/data/scores";
 import type { Game } from "@/lib/games";
 import { useSession } from "@/lib/session";
+import { createClient } from "@/lib/supabase/client";
 const fmt = (n: number) => n.toLocaleString("es-ES");
 export function GamePlayer({ game }: { game: Game }) {
-  const { user, saveScore } = useSession();
+  const { user } = useSession();
   // Único juego real; el resto usa la arena simulada.
   const isAsteroids = game.id === "asteroides";
   const [score, setScore] = useState(0);
@@ -16,7 +18,12 @@ export function GamePlayer({ game }: { game: Game }) {
   const [paused, setPaused] = useState(false);
   const [over, setOver] = useState(false);
   const [editedName, setEditedName] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [save, setSave] = useState<"idle" | "saving" | "saved" | "error">(
+    "idle",
+  );
+  // Identifica el guardado en curso. Evita filas duplicadas y que una
+  // respuesta tardía marque como guardada la partida siguiente.
+  const pendingSave = useRef<symbol | null>(null);
   const [engineLevel, setEngineLevel] = useState(1);
   const [run, setRun] = useState(0); // cambia para remontar el juego real
   const [started, setStarted] = useState(false); // pantalla de inicio superada
@@ -24,7 +31,7 @@ export function GamePlayer({ game }: { game: Game }) {
   const playing = isAsteroids && started && !over;
   // La sesión se hidrata tras el primer render, así que el nombre se deriva
   // en lugar de copiarse a un estado inicial.
-  const name = editedName ?? user?.name ?? "INVITADO";
+  const name = editedName ?? user?.name.slice(0, 10) ?? "INVITADO";
   const level = isAsteroids ? engineLevel : 1 + Math.floor(score / 2500);
   useEffect(() => {
     if (isAsteroids || over || paused) return;
@@ -60,7 +67,8 @@ export function GamePlayer({ game }: { game: Game }) {
     setLives(3);
     setPaused(false);
     setOver(false);
-    setSaved(false);
+    pendingSave.current = null;
+    setSave("idle");
     setEngineLevel(1);
     setRun((r) => r + 1);
   };
@@ -79,10 +87,28 @@ export function GamePlayer({ game }: { game: Game }) {
       setEngineLevel(1);
       setPaused(false);
       setOver(false);
-      setSaved(false);
+      pendingSave.current = null;
+      setSave("idle");
       setStarted(false);
     };
   }, [isAsteroids]);
+  const handleSave = async () => {
+    if (pendingSave.current) return;
+    const request = Symbol();
+    pendingSave.current = request;
+    setSave("saving");
+    let result: "saved" | "error" = "saved";
+    try {
+      await saveScore(createClient(), { gameId: game.id, name, score });
+    } catch (error) {
+      console.warn("No se pudo guardar la puntuación", error);
+      result = "error";
+    }
+    if (pendingSave.current !== request) return;
+    // Tras guardar se deja el ref ocupado hasta la siguiente partida.
+    if (result === "error") pendingSave.current = null;
+    setSave(result);
+  };
   return (
     <div className="av-player fade-in">
       <div className="player-hud">
@@ -172,26 +198,40 @@ export function GamePlayer({ game }: { game: Game }) {
             <h2>FIN DEL JUEGO</h2>
             <div className="final-label">PUNTUACIÓN FINAL</div>
             <div className="final">{fmt(score)}</div>
-            {saved ? (
+            {!game.hasLeaderboard ? (
+              <div className="mono modal-note">
+                ESTE JUEGO AÚN NO TIENE RANKING
+              </div>
+            ) : save === "saved" ? (
               <div className="toast-saved">▸ PUNTUACIÓN GUARDADA_</div>
             ) : (
-              <div className="input-row">
-                <input
-                  value={name}
-                  onChange={(e) => setEditedName(e.target.value.toUpperCase().slice(0, 10))}
-                  placeholder="TUS INICIALES"
-                />
-                <button
-                  type="button"
-                  className="btn yellow"
-                  onClick={() => {
-                    saveScore({ game: game.id, score, name });
-                    setSaved(true);
-                  }}
-                >
-                  GUARDAR PUNTUACIÓN
-                </button>
-              </div>
+              <>
+                <div className="input-row">
+                  <input
+                    value={name}
+                    disabled={save === "saving"}
+                    onChange={(e) =>
+                      setEditedName(e.target.value.toUpperCase().slice(0, 10))
+                    }
+                    placeholder="TUS INICIALES"
+                    aria-label="Tu nombre"
+                  />
+                  <button
+                    type="button"
+                    className="btn yellow"
+                    disabled={save === "saving" || !name.trim()}
+                    onClick={handleSave}
+                  >
+                    {save === "saving" ? "GUARDANDO…" : "GUARDAR PUNTUACIÓN"}
+                  </button>
+                </div>
+                {save === "error" && (
+                  <div className="mono modal-note error" role="alert">
+                    No se guardó la puntuación. Revisa tu conexión y vuelve a
+                    pulsar Guardar.
+                  </div>
+                )}
+              </>
             )}
             <div className="actions">
               <button type="button" className="btn" onClick={restart}>

@@ -1,25 +1,30 @@
 "use client";
 import { useEffect, useEffectEvent, useRef } from "react";
-import {
-  createAsteroids,
-  type AsteroidsEngine,
-  type GameStats,
-} from "@/lib/asteroids/engine";
-interface AsteroidsGameProps {
+import type { ChallengeOutcome, CreateGame, GameEngine, GameOptions, GameStats } from "@/lib/engine";
+interface GameCanvasProps {
+  create: CreateGame;
   paused: boolean;
+  theme: string;
+  skin: string;
+  options: GameOptions;
   onStats: (stats: GameStats) => void;
-  onGameOver: (finalScore: number) => void;
+  onGameOver: (finalScore: number, challenge?: ChallengeOutcome) => void;
 }
 // Al montarse empieza una partida; para reiniciar, se remonta con otra `key`.
-export function AsteroidsGame({
+export function GameCanvas({
+  create,
   paused,
+  theme,
+  skin,
+  options,
   onStats,
   onGameOver,
-}: Readonly<AsteroidsGameProps>) {
+}: Readonly<GameCanvasProps>) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const engineRef = useRef<AsteroidsEngine>(null);
+  const engineRef = useRef<GameEngine>(null);
   const handleStats = useEffectEvent(onStats);
   const handleGameOver = useEffectEvent(onGameOver);
+  const initialOptions = useEffectEvent(() => options); // solo cuentan al empezar
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -35,10 +40,14 @@ export function AsteroidsGame({
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
     window.addEventListener("resize", resize); // cambios de devicePixelRatio (zoom)
-    const engine = createAsteroids(canvas, {
-      onStats: (stats) => handleStats(stats),
-      onGameOver: (finalScore) => handleGameOver(finalScore),
-    });
+    const engine = create(
+      canvas,
+      {
+        onStats: (stats) => handleStats(stats),
+        onGameOver: (finalScore, challenge) => handleGameOver(finalScore, challenge),
+      },
+      initialOptions(),
+    );
     engineRef.current = engine;
     engine.start();
     return () => {
@@ -47,11 +56,15 @@ export function AsteroidsGame({
       observer.disconnect();
       window.removeEventListener("resize", resize);
     };
-  }, []);
+  }, [create]);
   useEffect(() => {
     if (paused) engineRef.current?.pause();
     else engineRef.current?.resume();
   }, [paused]);
+  // Corre tras el commit, con el `data-theme` de la pantalla ya actualizado.
+  useEffect(() => {
+    engineRef.current?.refreshTheme?.();
+  }, [theme, skin]);
   return (
     <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full" />
   );

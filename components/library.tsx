@@ -1,20 +1,20 @@
 "use client";
 import { useMemo, useState } from "react";
-import { CATS, GAMES } from "@/lib/games";
-import type { Category } from "@/lib/games";
+import { CATS } from "@/lib/games";
+import type { Category, Game } from "@/lib/games";
 import { GameCard } from "@/components/game-card";
 type Filter = (typeof CATS)[number];
-export function Library() {
+export function Library({ games }: { games: Game[] }) {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<Filter>("TODOS");
   const filtered = useMemo(() => {
     const needle = q.toLowerCase();
-    return GAMES.filter(
+    return games.filter(
       (g) =>
         (cat === "TODOS" || g.cat === (cat as Category)) &&
         g.title.toLowerCase().includes(needle),
     );
-  }, [q, cat]);
+  }, [games, q, cat]);
   return (
     <div className="fade-in">
       <section className="av-hero">

@@ -1349,3 +1349,6 @@ a { color: inherit; text-decoration: none; }
 .lb-state { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 32px 16px; text-align: center; font-family: var(--mono); font-size: 12px; line-height: 1.6; color: var(--ink-dim); }
 .lb-state p { margin: 0; }
 .lb-date { font-size: 10px; color: var(--ink-faint); letter-spacing: 0.1em; }
+.podium-champion { font-size: 9px; color: var(--gold); letter-spacing: 0.18em; }
+.podium-slot.gold .rank-num { font-size: 36px; margin-top: 4px; }
+.podium-slot.gold .score { font-size: 20px; }

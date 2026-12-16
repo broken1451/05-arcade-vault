@@ -1,9 +1,7 @@
 import { useEffect, useRef } from "react";
-
 // Muestra cada sección ".reveal" la primera vez que entra en pantalla
 export function useReveal() {
   const rootRef = useRef<HTMLDivElement>(null);
-
   useEffect(() => {
     const io = new IntersectionObserver(
       (entries) => {
@@ -19,6 +17,5 @@ export function useReveal() {
     rootRef.current?.querySelectorAll(".reveal").forEach((el) => io.observe(el));
     return () => io.disconnect();
   }, []);
-
   return rootRef;
 }

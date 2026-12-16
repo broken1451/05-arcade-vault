@@ -1,23 +1,17 @@
 "use client";
-
 import { useState, type SubmitEvent } from "react";
 import { sendContactMessage } from "@/app/about/actions";
 import { useReveal } from "@/components/use-reveal";
 import { CONTACT_MAX } from "@/lib/contact";
 import type { NeonColor } from "@/lib/games";
-
 type IconKind = "HEART" | "BROWSER" | "PLANT";
-
 const HIGHLIGHTS: { i: IconKind; t: string; c: NeonColor }[] = [
   { i: "HEART",   t: "HECHO CON ❤️ PARA JUGADORES", c: "magenta" },
   { i: "BROWSER", t: "JUEGOS EN HTML — CORREN EN CUALQUIER NAVEGADOR", c: "cyan" },
   { i: "PLANT",   t: "PROYECTO EN CONSTANTE CRECIMIENTO", c: "green" },
 ];
-
 const EMPTY_FORM = { name: "", email: "", msg: "", website: "" };
-
 type Status = "idle" | "sending" | "sent" | "error";
-
 function HighlightIcon({ kind }: { kind: IconKind }) {
   const C = "currentColor";
   if (kind === "HEART") return (
@@ -53,14 +47,12 @@ function HighlightIcon({ kind }: { kind: IconKind }) {
   );
   return null;
 }
-
 export function About() {
   const rootRef = useReveal();
   const [form, setForm] = useState(EMPTY_FORM);
   const [status, setStatus] = useState<Status>("idle");
   const [sentName, setSentName] = useState("");
   const [shake, setShake] = useState(false);
-
   const onSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (status === "sending") return;
@@ -79,7 +71,6 @@ export function About() {
       setStatus("error");
     }
   };
-
   return (
     <div ref={rootRef} className="about fade-in">
       {/* ABOUT */}
@@ -91,7 +82,6 @@ export function About() {
           los arcades que definieron una generación, haciéndolos accesibles para todos, en cualquier lugar
           y sin costo.
         </p>
-
         <div className="highlight-row">
           {HIGHLIGHTS.map((h, i) => (
             <div key={h.i} className={"highlight " + h.c} style={{ transitionDelay: (i * 80) + "ms" }}>
@@ -101,7 +91,6 @@ export function About() {
           ))}
         </div>
       </section>
-
       {/* divider banner */}
       <div className="about-divider reveal" aria-hidden="true">
         <div className="div-bar"></div>
@@ -112,7 +101,6 @@ export function About() {
         </div>
         <div className="div-bar"></div>
       </div>
-
       {/* CONTACT */}
       <section className="about-contact reveal">
         <div className="contact-grid">
@@ -129,7 +117,6 @@ export function About() {
               <div className="tip"><span className="tip-led m"></span>SIN SPAM, JAMÁS</div>
             </div>
           </div>
-
           <form className={"contact-form" + (shake ? " shake" : "")} onSubmit={onSubmit}>
             {status === "idle" || status === "sending" ? (
               <>

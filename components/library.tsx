@@ -1,16 +1,12 @@
 "use client";
-
 import { useMemo, useState } from "react";
 import { CATS, GAMES } from "@/lib/games";
 import type { Category } from "@/lib/games";
 import { GameCard } from "@/components/game-card";
-
 type Filter = (typeof CATS)[number];
-
 export function Library() {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<Filter>("TODOS");
-
   const filtered = useMemo(() => {
     const needle = q.toLowerCase();
     return GAMES.filter(
@@ -19,7 +15,6 @@ export function Library() {
         g.title.toLowerCase().includes(needle),
     );
   }, [q, cat]);
-
   return (
     <div className="fade-in">
       <section className="av-hero">
@@ -28,7 +23,6 @@ export function Library() {
           INSERTA UNA MONEDA PARA JUGAR <span className="blink">_</span>
         </div>
       </section>
-
       <div className="av-filters">
         <div className="av-search">
           <span className="ico">⌕</span>
@@ -51,7 +45,6 @@ export function Library() {
           ))}
         </div>
       </div>
-
       <div className="av-grid">
         {filtered.map((g) => (
           <GameCard key={g.id} game={g} />

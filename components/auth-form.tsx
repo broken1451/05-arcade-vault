@@ -1,10 +1,8 @@
 "use client";
-
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useSession } from "@/lib/session";
-
 export function AuthForm() {
   const router = useRouter();
   const { login } = useSession();
@@ -12,13 +10,11 @@ export function AuthForm() {
   const [user, setUser] = useState("");
   const [pass, setPass] = useState("");
   const [email, setEmail] = useState("");
-
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     login({ name: (user || "PLAYER1").toUpperCase().slice(0, 10) });
     router.push("/home");
   };
-
   return (
     <div className="av-auth-wrap fade-in">
       <div className="auth-card">
@@ -32,7 +28,6 @@ export function AuthForm() {
             ACCESO AL SISTEMA · v2.6
           </div>
         </div>
-
         <div className="auth-tabs">
           <button type="button" className={tab === "in" ? "on" : ""} onClick={() => setTab("in")}>
             INICIAR SESIÓN
@@ -41,7 +36,6 @@ export function AuthForm() {
             CREAR CUENTA
           </button>
         </div>
-
         <form onSubmit={submit}>
           <div className="field">
             <label htmlFor="auth-user">Usuario</label>
@@ -74,12 +68,10 @@ export function AuthForm() {
               placeholder="••••••••"
             />
           </div>
-
           <button className="btn lg" type="submit" style={{ width: "100%", marginTop: 8 }}>
             {tab === "in" ? "ENTRAR AL VAULT" : "CREAR Y JUGAR"}
           </button>
         </form>
-
         <button
           type="button"
           className="btn ghost"
@@ -88,13 +80,11 @@ export function AuthForm() {
         >
           JUGAR COMO INVITADO
         </button>
-
         <div className="auth-divider">O CONTINÚA CON</div>
         <div className="social">
           <button className="btn ghost" type="button">◆ GOOGLE</button>
           <button className="btn ghost" type="button">▣ GITHUB</button>
         </div>
-
         <div
           style={{
             marginTop: 18,

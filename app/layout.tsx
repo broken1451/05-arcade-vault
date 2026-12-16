@@ -5,7 +5,6 @@ import "./globals.css";
 import { SessionProvider } from "@/lib/session";
 import { Nav } from "@/components/nav";
 import { Footer } from "@/components/footer";
-
 // adjustFontFallback: false → la fuente de reserva reescalada deforma los símbolos (▲ ⌕ ◆).
 const pressStart = Press_Start_2P({
   variable: "--font-press-start",
@@ -14,7 +13,6 @@ const pressStart = Press_Start_2P({
   display: "swap",
   adjustFontFallback: false,
 });
-
 const jetbrains = JetBrains_Mono({
   variable: "--font-jetbrains",
   weight: ["400", "500", "700"],
@@ -22,7 +20,6 @@ const jetbrains = JetBrains_Mono({
   display: "swap",
   adjustFontFallback: false,
 });
-
 const courier = Courier_Prime({
   variable: "--font-courier",
   weight: ["400", "700"],
@@ -30,12 +27,10 @@ const courier = Courier_Prime({
   display: "swap",
   adjustFontFallback: false,
 });
-
 export const metadata: Metadata = {
   title: "Arcade Vault",
   description: "Juega online y compite por la puntuación más alta.",
 };
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html

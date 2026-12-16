@@ -1,15 +1,12 @@
 "use client";
-
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useSession } from "@/lib/session";
-
 export function Nav() {
   const pathname = usePathname();
   const { user, signOut } = useSession();
   const [open, setOpen] = useState(false);
-
   const links = [
     { href: "/home", label: "Inicio", active: pathname === "/home" },
     { href: "/games", label: "Games", active: pathname.startsWith("/games") },
@@ -18,7 +15,6 @@ export function Nav() {
   ];
   const isAuth = pathname.startsWith("/auth");
   const close = () => setOpen(false);
-
   return (
     <>
       <nav className="av-nav">
@@ -58,7 +54,6 @@ export function Nav() {
           ≡
         </button>
       </nav>
-
       <div className={"av-mobile-backdrop" + (open ? " open" : "")} onClick={close}></div>
       <aside className={"av-mobile-panel" + (open ? " open" : "")}>
         <div className="pixel neon-cyan" style={{ fontSize: 11, marginBottom: 16 }}>

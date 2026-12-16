@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
+import { Suspense, use } from "react";
 import { useReveal } from "@/components/use-reveal";
-import { GAMES, type Game, type NeonColor } from "@/lib/games";
+import type { Game, NeonColor } from "@/lib/games";
 type IconKind = "GAMEPAD" | "FREE" | "TROPHY" | "ROCKET";
 const FEATURES: { i: IconKind; t: string; d: string; c: NeonColor }[] = [
   { i: "GAMEPAD", t: "JUEGOS CLÁSICOS", d: "Arkanoid, Tetris, Snake y muchos más. Los mejores arcades de todos los tiempos en un solo lugar.", c: "cyan" },
@@ -118,6 +119,11 @@ function MiniCard({ game }: { game: Game }) {
     </Link>
   );
 }
+function GamesRail({ games }: { games: Promise<Game[]> }) {
+  return use(games)
+    .slice(0, 6)
+    .map((g) => <MiniCard key={g.id} game={g} />);
+}
 function FeatureIcon({ kind }: { kind: IconKind }) {
   // Pixel-style 12x12 SVG icons drawn from rects, glow per parent color
   const C = "currentColor";
@@ -158,7 +164,7 @@ function FeatureIcon({ kind }: { kind: IconKind }) {
   );
   return null;
 }
-export function Home() {
+export function Home({ games }: { games: Promise<Game[]> }) {
   const rootRef = useReveal();
   return (
     <div ref={rootRef} className="home fade-in">
@@ -211,9 +217,15 @@ export function Home() {
           <div className="section-rule"></div>
         </div>
         <div className="mini-rail">
-          {GAMES.slice(0, 6).map(g => (
-            <MiniCard key={g.id} game={g} />
-          ))}
+          <Suspense
+            fallback={
+              <div className="mono mini-rail-loading" role="status">
+                CARGANDO JUEGOS<span className="blink">_</span>
+              </div>
+            }
+          >
+            <GamesRail games={games} />
+          </Suspense>
         </div>
         <div style={{ textAlign: "center", marginTop: 24 }}>
           <Link className="btn lg" href="/games">VER TODOS LOS JUEGOS →</Link>

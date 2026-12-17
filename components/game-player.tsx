@@ -187,6 +187,7 @@ export function GamePlayer({ game }: { game: Game }) {
               title={real.title}
               controls={real.controls}
               prompt={real.startPrompt}
+              credit={real.credit}
               onStart={() => setStarted(true)}
             />
           ) : real ? (

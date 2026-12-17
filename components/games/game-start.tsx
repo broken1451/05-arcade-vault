@@ -5,12 +5,14 @@ interface GameStartProps {
   title: string;
   controls: GameControl[];
   prompt: string;
+  credit?: string;
   onStart: () => void;
 }
 export function GameStart({
   title,
   controls,
   prompt,
+  credit,
   onStart,
 }: Readonly<GameStartProps>) {
   const handleStart = useEffectEvent(onStart);
@@ -39,6 +41,7 @@ export function GameStart({
           </div>
         ))}
       </dl>
+      {credit && <small>{credit}</small>}
       <p className="neon-yellow">{prompt}</p>
     </div>
   );

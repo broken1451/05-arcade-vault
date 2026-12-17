@@ -1,5 +1,6 @@
 // Juegos reales, por `id`. Los que no están aquí usan la arena simulada.
 import { createAsteroids } from "@/lib/asteroids/engine";
+import { createBloqueBuster } from "@/lib/bloque-buster/engine";
 import { createCaida } from "@/lib/caida/engine";
 import type { CreateGame, GameStats } from "@/lib/engine";
 export interface GameControl {
@@ -11,6 +12,7 @@ export interface RealGame {
   title: string;
   controls: GameControl[];
   startPrompt: string;
+  credit?: string; // autoría de los assets, en la pantalla de inicio
   // Datos del HUD además de la puntuación, con su valor al empezar.
   hud: Omit<GameStats, "score">;
   extras?: boolean; // temas, skins, sonido, desafíos y menú de pausa
@@ -46,6 +48,19 @@ const GAMES: Record<string, RealGame> = {
     startPrompt: "PULSA ESPACIO PARA EMPEZAR",
     hud: { lines: 0, level: 1 },
     extras: true,
+  },
+  "bloque-buster": {
+    create: createBloqueBuster,
+    title: "BLOQUE BUSTER",
+    controls: [
+      { keys: ["←", "→", "Ratón"], action: "Mover" },
+      { keys: ["Espacio", "Clic"], action: "Sacar" },
+      { keys: ["M"], action: "Silenciar" },
+      { keys: ["P", "Esc"], action: "Pausa" },
+    ],
+    startPrompt: "PULSA ESPACIO PARA EMPEZAR",
+    hud: { lives: 3, level: 1 },
+    credit: "Sprites: Petraheim",
   },
 };
 export const getRealGame = (id: string): RealGame | undefined =>

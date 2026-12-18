@@ -4,15 +4,71 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Arcade Vault: a platform to play games online and compete for the highest score (per README, written in Spanish). The project follows a spec-driven workflow (`/spec` and `/spec-impl`) using skills from `Klerith/fernando-skills` (`npx skills@latest add Klerith/fernando-skills`). Currently it is still the unmodified Create Next App scaffold (`app/page.tsx`, default metadata in `app/layout.tsx`).
+Arcade Vault: a platform to play retro-style games online and compete for the highest score. UI copy, code comments, specs and the README are in Spanish.
 
+Current state:
+
+- **Playable games:** `asteroides`, `caida` (Tetris), `bloque-buster` (Arkanoid) and `serpentina` (Snake), each with a real leaderboard.
+- **Simulated games:** `gloton`, `invasores`, `ranaria` and `duelo-pixel` only show a decorative arena with a fake score, and have no leaderboard.
+- **Login is simulated:** `lib/session.tsx` only stores a name in `localStorage` (`av_user`); the password is ignored. Supabase Auth is not wired to the UI, so scores are saved anonymously under a free-form name.
+
+## Commands
+
+- `npm run dev`: dev server (Turbopack)
+- `npm run build` / `npm start`: production build / serve
+- `npm run lint`: ESLint
+- There is no test runner. Verify with lint, build and by playing in the browser.
 
 ## Skills
-Usa  simepre /frontend-design para diseñar la interfaz de usuario.
+
+Usa siempre `/frontend-design` para diseñar la interfaz de usuario, respetando el diseño neón actual.
+
+The project is spec-driven: every feature has a numbered spec in `specs/`.
+
+- `/spec`: write a spec for a feature.
+- `/nuevo-juego <reference folder or idea>`: write the spec for a new playable game (project's own skill). It writes no code.
+- `/spec-impl <NN-slug>`: implement an approved spec step by step. Per `specs/.spec-config.yml`, it creates the `spec-NN-slug` branch automatically and does not commit.
+
+All three can only be started by the user. Skills live in `.agents/skills/`; `.claude/skills/` only holds symlinks to them. `spec` and `spec-impl` come from `Klerith/fernando-skills`, and `frontend-design` from `anthropics/skills` (`skills-lock.json`).
 
 ## Stack and conventions
 
-- Next.js 16.5.1, React 19.3.1, TypeScript (strict), Tailwind CSS v4 via `@tailwindcss/turbopack` loader (configured in `next.config.ts`). Tailwind is imported in `app/globals.css` with `@import "tailwindcss"`; theme tokens (`--background`, `--foreground`, fonts) are defined there with a dark-mode media query.
+- Next.js 16.5.1, React 19.3.1, TypeScript (strict), Tailwind CSS v4 via the `@tailwindcss/turbopack` loader (`next.config.ts`), Supabase, and Resend for email.
 - App Router only, under `app/`. Path alias `@/*` maps to the repo root (not `src/`).
-- This Next.js version has breaking changes from older releases. Per `AGENTS.md`, read the relevant guide in `node_modules/next/dist/docs/` before writing Next.js code, and heed deprecation notices. For example, `app/layout.tsx` uses the globally available `LayoutProps<"/">` type helper instead of hand-written props.
+- This Next.js version has breaking changes from older releases. Per `AGENTS.md`, read the relevant guide in `node_modules/next/dist/docs/` before writing Next.js code, and heed deprecation notices. For example, use the global `LayoutProps<"/">` and `PageProps<"/games/[id]">` helpers instead of hand-written props, and `proxy.ts` instead of `middleware.ts`.
+- `cacheComponents` is on: request-time data must be read inside `<Suspense>`, with `connection()` where needed (see `lib/data/games.ts`). Navigating away hides a route without unmounting it, so client state must be reset explicitly (see the `useLayoutEffect` in `components/game-player.tsx`).
+- `app/globals.css` holds the whole design: palette variables, component classes, `cover-*` game covers and screen themes. The app is always dark. Tailwind is imported **without preflight** on purpose, because the design relies on browser default styles.
 - `next dev` regenerates the managed blocks in `AGENTS.md`; commit it along with your work rather than reverting it.
+- A `PostToolUse` hook (`.claude/hooks/format-and-lint.sh`) runs on every Write/Edit: it removes all blank lines from TS/JS/JSON/CSS files, then runs Prettier and ESLint with `--fix`. Don't add the blank lines back.
+- `references/` holds design templates, original games and assets. It is source material, not app code: don't edit it, and ignore the `CLAUDE.md`, specs and skills inside it.
+
+## Architecture
+
+### Routes
+
+- `/` redirects to `/home` (`next.config.ts`).
+- `/games` (library), `/games/[id]` (detail and leaderboard), `/games/[id]/jugar` (player), `/salon` (Hall of Fame), `/auth`.
+- `/about`: contact form, sent with Resend from the Server Action in `app/about/actions.ts`.
+- `/api/health/supabase`: connection check.
+
+### Games
+
+- `lib/engine.ts` defines the contract: each engine exports a `CreateGame` function that takes a canvas and the `onStats` / `onGameOver` callbacks, and returns `start`, `pause`, `resume` and `destroy`.
+- Engines live in `lib/<game>/engine.ts`: plain TypeScript and canvas, no React. Assets and their `CREDITS.md` go in `public/games/<id>/`.
+- `components/games/registry.ts` maps a game `id` to its engine, controls, HUD fields and credit. Games not listed there get the simulated arena.
+- `components/game-player.tsx` owns the HUD, start screen, pause, game-over modal and score saving. Engines must not draw any of these.
+- `extras: true` in the registry enables themes, skins, sound, challenges and the full pause menu. Only `caida` uses it, and that UI is specific to it.
+
+To add a game, follow `.agents/skills/nuevo-juego/integracion.md`: engine, assets, registry entry, and a migration that sets `has_leaderboard = true`.
+
+### Data (Supabase)
+
+- The database is the only source for the game catalog: tables `games` and `scores`, and view `game_stats` (best score and plays). `lib/games.ts` only has types and categories.
+- Use `lib/data/games.ts` and `lib/data/scores.ts` for queries instead of querying from components.
+- Clients in `lib/supabase/`: `client.ts` (browser), `server.ts` (server, with cookies) and `public.ts` (server, public data without a session). `proxy.ts` at the root refreshes the session.
+- Schema changes go in a new file in `supabase/migrations/`, applied with the Supabase MCP server (`.mcp.json`). If the schema changes, regenerate `lib/supabase/types.ts`.
+- RLS allows public reads and score inserts only for games with `has_leaderboard`. Constraints: score is an integer from 0 to 1,000,000, and name is 1 to 10 characters.
+
+### Environment
+
+Copy `.env.example` to `.env.local`. Supabase needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; the contact form needs `RESEND_API_KEY` and `CONTACT_TO_EMAIL`.

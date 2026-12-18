@@ -3,6 +3,7 @@ import { createAsteroids } from "@/lib/asteroids/engine";
 import { createBloqueBuster } from "@/lib/bloque-buster/engine";
 import { createCaida } from "@/lib/caida/engine";
 import type { CreateGame, GameStats } from "@/lib/engine";
+import { createSerpentina } from "@/lib/serpentina/engine";
 export interface GameControl {
   keys: string[];
   action: string;
@@ -61,6 +62,17 @@ const GAMES: Record<string, RealGame> = {
     startPrompt: "PULSA ESPACIO PARA EMPEZAR",
     hud: { lives: 3, level: 1 },
     credit: "Sprites: Petraheim",
+  },
+  serpentina: {
+    create: createSerpentina,
+    title: "SERPENTINA",
+    controls: [
+      { keys: ["←", "↑", "↓", "→", "WASD"], action: "Mover" },
+      { keys: ["P", "Esc"], action: "Pausa" },
+    ],
+    startPrompt: "PULSA ESPACIO PARA EMPEZAR",
+    hud: { level: 1 },
+    credit: "Sprites: Google Snake (The Spriters Resource)",
   },
 };
 export const getRealGame = (id: string): RealGame | undefined =>

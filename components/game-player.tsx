@@ -5,7 +5,12 @@ import { GameCanvas } from "@/components/games/game-canvas";
 import { GameStart } from "@/components/games/game-start";
 import { getRealGame } from "@/components/games/registry";
 import { CaidaOptions } from "@/components/games/caida-options";
-import { START_LEVELS, useScreenTheme, useSkin, useStartLevel } from "@/components/games/preferences";
+import {
+  START_LEVELS,
+  useScreenTheme,
+  useSkin,
+  useStartLevel,
+} from "@/components/games/preferences";
 import { CHALLENGES } from "@/lib/caida/challenges";
 import type { ChallengeOutcome, GameOptions, GameStats } from "@/lib/engine";
 import { saveScore } from "@/lib/data/scores";
@@ -27,9 +32,12 @@ export function GamePlayer({ game }: { game: Game }) {
   const [challenge, setChallenge] = useState<GameOptions["challenge"]>(null);
   const [outcome, setOutcome] = useState<ChallengeOutcome>();
   const [showControls, setShowControls] = useState(false);
-  const nextLevel = challenge && outcome?.won
-    ? CHALLENGES.find((c) => c.id === challenge.id)?.levels[challenge.level + 1] && challenge.level + 1
-    : undefined;
+  const nextLevel =
+    challenge && outcome?.won
+      ? CHALLENGES.find((c) => c.id === challenge.id)?.levels[
+          challenge.level + 1
+        ] && challenge.level + 1
+      : undefined;
   const [over, setOver] = useState(false);
   const [editedName, setEditedName] = useState<string | null>(null);
   const [save, setSave] = useState<"idle" | "saving" | "saved" | "error">(
@@ -132,7 +140,9 @@ export function GamePlayer({ game }: { game: Game }) {
         <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
           <div className="hud-stat">
             <div className="l">Jugador</div>
-            <div className="v" style={{ color: "var(--ink)" }}>{name}</div>
+            <div className="v" style={{ color: "var(--ink)" }}>
+              {name}
+            </div>
           </div>
           <div className="hud-stat">
             <div className="l">Puntuación</div>
@@ -178,10 +188,18 @@ export function GamePlayer({ game }: { game: Game }) {
         </div>
       </div>
       {real?.extras && (
-        <CaidaOptions challenge={challenge} onChallenge={selectChallenge} locked={playing} />
+        <CaidaOptions
+          challenge={challenge}
+          onChallenge={selectChallenge}
+          locked={playing}
+        />
       )}
       <div className="crt">
-        <div className="crt-screen" data-theme={theme} data-skin={real?.extras ? skin : undefined}>
+        <div
+          className="crt-screen"
+          data-theme={theme}
+          data-skin={real?.extras ? skin : undefined}
+        >
           {real && !started ? (
             <GameStart
               title={real.title}
@@ -214,15 +232,27 @@ export function GamePlayer({ game }: { game: Game }) {
             </div>
           )}
           {paused && !over && (
-            <div className="crt-content" style={{ background: "var(--scrim)", zIndex: 5 }}>
+            <div
+              className="crt-content"
+              style={{ background: "var(--scrim)", zIndex: 5 }}
+            >
               <div className="pause-menu">
-                <div className="pixel neon-yellow" style={{ fontSize: 22 }}>EN PAUSA</div>
+                <div className="pixel neon-yellow" style={{ fontSize: 22 }}>
+                  EN PAUSA
+                </div>
                 {!real?.extras ? (
                   <div
                     className="mono"
-                    style={{ fontSize: 11, color: "var(--ink-dim)", marginTop: 10, letterSpacing: "0.16em" }}
+                    style={{
+                      fontSize: 11,
+                      color: "var(--ink-dim)",
+                      marginTop: 10,
+                      letterSpacing: "0.16em",
+                    }}
                   >
-                    {real ? "PULSA P, ESC O REANUDAR" : "PULSA REANUDAR PARA CONTINUAR"}
+                    {real
+                      ? "PULSA P, ESC O REANUDAR"
+                      : "PULSA REANUDAR PARA CONTINUAR"}
                   </div>
                 ) : showControls ? (
                   <>
@@ -233,19 +263,31 @@ export function GamePlayer({ game }: { game: Game }) {
                         </li>
                       ))}
                     </ul>
-                    <button type="button" className="btn" onClick={() => setShowControls(false)}>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => setShowControls(false)}
+                    >
                       VOLVER
                     </button>
                   </>
                 ) : (
                   <>
-                    <button type="button" className="btn" onClick={() => setPaused(false)}>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => setPaused(false)}
+                    >
                       REANUDAR
                     </button>
                     <button type="button" className="btn" onClick={restart}>
                       REINICIAR
                     </button>
-                    <button type="button" className="btn" onClick={() => setShowControls(true)}>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => setShowControls(true)}
+                    >
                       VER CONTROLES
                     </button>
                     {!challenge && (
@@ -279,11 +321,19 @@ export function GamePlayer({ game }: { game: Game }) {
       {over && (
         <div className="modal-bd">
           <div className="modal">
-            <h2>{outcome ? (outcome.won ? "¡VICTORIA!" : "DERROTA") : "FIN DEL JUEGO"}</h2>
+            <h2>
+              {outcome
+                ? outcome.won
+                  ? "¡VICTORIA!"
+                  : "DERROTA"
+                : "FIN DEL JUEGO"}
+            </h2>
             <div className="final-label">PUNTUACIÓN FINAL</div>
             <div className="final">{fmt(score)}</div>
             {challenge ? (
-              <div className="mono modal-note">{outcome?.text ?? "DESAFÍO ABANDONADO"}</div>
+              <div className="mono modal-note">
+                {outcome?.text ?? "DESAFÍO ABANDONADO"}
+              </div>
             ) : !game.hasLeaderboard ? (
               <div className="mono modal-note">
                 ESTE JUEGO AÚN NO TIENE RANKING
@@ -324,13 +374,20 @@ export function GamePlayer({ game }: { game: Game }) {
                 JUGAR DE NUEVO
               </button>
               {challenge && nextLevel !== undefined && (
-                <button type="button" className="btn yellow" onClick={() => {
-                  restart();
-                  setChallenge({ id: challenge.id, level: nextLevel });
-                }}>
+                <button
+                  type="button"
+                  className="btn yellow"
+                  onClick={() => {
+                    restart();
+                    setChallenge({ id: challenge.id, level: nextLevel });
+                  }}
+                >
                   SIGUIENTE NIVEL
                 </button>
               )}
+              <Link href={`/games/${game.id}`} className="btn ghost">
+                VER JUEGO
+              </Link>
               <Link href="/games" className="btn magenta">
                 VOLVER AL VAULT
               </Link>

@@ -31,6 +31,12 @@ The project is spec-driven: every feature has a numbered spec in `specs/`.
 
 All three can only be started by the user. Skills live in `.agents/skills/`; `.claude/skills/` only holds symlinks to them. `spec` and `spec-impl` come from `Klerith/fernando-skills`, and `frontend-design` from `anthropics/skills` (`skills-lock.json`).
 
+## Agents
+
+- `game-planner` (`.claude/agents/game-planner.md`): decides which game to add next and recommends one plus two alternatives. Use it before `/nuevo-juego`, when the user asks what game to add or wants ideas. It writes no code or specs.
+- Its state lives in `.claude/agent-memory/game-planner/`: `MEMORY.md` (recommended games and whether they were accepted or rejected) and `TODO.md` (every idea, alternatives included).
+- When the user accepts or rejects a suggestion, pass the decision and the reason to the agent so it records them. Don't edit those files by hand.
+
 ## Stack and conventions
 
 - Next.js 16.5.1, React 19.3.1, TypeScript (strict), Tailwind CSS v4 via the `@tailwindcss/turbopack` loader (`next.config.ts`), Supabase, and Resend for email.

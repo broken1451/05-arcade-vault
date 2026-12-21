@@ -1,14 +1,15 @@
 "use client";
 import { useState, type SubmitEvent } from "react";
 import { sendContactMessage } from "@/app/about/actions";
+import { useMessages } from "@/components/games/preferences";
 import { useReveal } from "@/components/use-reveal";
 import { CONTACT_MAX } from "@/lib/contact";
 import type { NeonColor } from "@/lib/games";
 type IconKind = "HEART" | "BROWSER" | "PLANT";
-const HIGHLIGHTS: { i: IconKind; t: string; c: NeonColor }[] = [
-  { i: "HEART",   t: "HECHO CON ❤️ PARA JUGADORES", c: "magenta" },
-  { i: "BROWSER", t: "JUEGOS EN HTML — CORREN EN CUALQUIER NAVEGADOR", c: "cyan" },
-  { i: "PLANT",   t: "PROYECTO EN CONSTANTE CRECIMIENTO", c: "green" },
+const HIGHLIGHTS: { i: IconKind; c: NeonColor }[] = [
+  { i: "HEART", c: "magenta" },
+  { i: "BROWSER", c: "cyan" },
+  { i: "PLANT", c: "green" },
 ];
 const EMPTY_FORM = { name: "", email: "", msg: "", website: "" };
 type Status = "idle" | "sending" | "sent" | "error";
@@ -49,6 +50,8 @@ function HighlightIcon({ kind }: { kind: IconKind }) {
 }
 export function About() {
   const rootRef = useReveal();
+  const m = useMessages();
+  const t = m.about;
   const [form, setForm] = useState(EMPTY_FORM);
   const [status, setStatus] = useState<Status>("idle");
   const [sentName, setSentName] = useState("");
@@ -75,18 +78,16 @@ export function About() {
     <div ref={rootRef} className="about fade-in">
       {/* ABOUT */}
       <section className="about-hero">
-        <div className="kicker pixel neon-yellow">▸ ACERCA DE</div>
-        <h1 className="about-title">ACERCA DE ARCADE VAULT</h1>
+        <div className="kicker pixel neon-yellow">{t.kicker}</div>
+        <h1 className="about-title">{t.title}</h1>
         <p className="about-mission">
-          ARCADE VAULT nació del amor por los videojuegos clásicos. Nuestra misión es preservar y celebrar
-          los arcades que definieron una generación, haciéndolos accesibles para todos, en cualquier lugar
-          y sin costo.
+          {t.mission}
         </p>
         <div className="highlight-row">
           {HIGHLIGHTS.map((h, i) => (
             <div key={h.i} className={"highlight " + h.c} style={{ transitionDelay: (i * 80) + "ms" }}>
               <HighlightIcon kind={h.i} />
-              <div className="hl-text pixel">{h.t}</div>
+              <div className="hl-text pixel">{t.highlights[h.i]}</div>
             </div>
           ))}
         </div>
@@ -105,23 +106,22 @@ export function About() {
       <section className="about-contact reveal">
         <div className="contact-grid">
           <div className="contact-intro">
-            <div className="kicker pixel neon-cyan">▸ CONTACTO</div>
-            <h2 className="contact-title">CONTÁCTANOS</h2>
+            <div className="kicker pixel neon-cyan">{t.contactKicker}</div>
+            <h2 className="contact-title">{t.contactTitle}</h2>
             <p className="contact-sub">
-              ¿Tienes alguna sugerencia, quieres proponer un juego, o simplemente quieres saludar?
-              Escríbenos.
+              {t.contactSub}
             </p>
             <div className="contact-tips">
-              <div className="tip"><span className="tip-led"></span>RESPUESTA EN 24-48H</div>
-              <div className="tip"><span className="tip-led y"></span>SUGERENCIAS BIENVENIDAS</div>
-              <div className="tip"><span className="tip-led m"></span>SIN SPAM, JAMÁS</div>
+              <div className="tip"><span className="tip-led"></span>{t.tips[0]}</div>
+              <div className="tip"><span className="tip-led y"></span>{t.tips[1]}</div>
+              <div className="tip"><span className="tip-led m"></span>{t.tips[2]}</div>
             </div>
           </div>
           <form className={"contact-form" + (shake ? " shake" : "")} onSubmit={onSubmit}>
             {status === "idle" || status === "sending" ? (
               <>
                 <div className="field">
-                  <label htmlFor="contact-name">NOMBRE</label>
+                  <label htmlFor="contact-name">{t.name}</label>
                   <input
                     id="contact-name"
                     maxLength={CONTACT_MAX.name}
@@ -131,7 +131,7 @@ export function About() {
                   />
                 </div>
                 <div className="field">
-                  <label htmlFor="contact-email">CORREO ELECTRÓNICO</label>
+                  <label htmlFor="contact-email">{t.email}</label>
                   <input
                     id="contact-email"
                     type="email"
@@ -142,14 +142,14 @@ export function About() {
                   />
                 </div>
                 <div className="field">
-                  <label htmlFor="contact-msg">MENSAJE</label>
+                  <label htmlFor="contact-msg">{t.message}</label>
                   <textarea
                     id="contact-msg"
                     rows={5}
                     maxLength={CONTACT_MAX.msg}
                     value={form.msg}
                     onChange={(e) => setForm({ ...form, msg: e.target.value })}
-                    placeholder="Cuéntanos qué tienes en mente…"
+                    placeholder={t.messagePlaceholder}
                   ></textarea>
                 </div>
                 {/* Honeypot: solo lo rellenan los bots */}
@@ -163,7 +163,7 @@ export function About() {
                   />
                 </div>
                 <button className="btn xl press" type="submit" disabled={status === "sending"} style={{ width: "100%" }}>
-                  {status === "sending" ? "ENVIANDO…" : "▶  ENVIAR MENSAJE"}
+                  {status === "sending" ? t.sending : t.send}
                 </button>
               </>
             ) : (
@@ -176,13 +176,13 @@ export function About() {
                   <div className="line"><span className="prompt">vault@arcade:~$</span> ./send_message --to=team</div>
                   {status === "sent" ? (
                     <>
-                      <div className="line dim">[OK] Conectando con servidor…</div>
-                      <div className="line dim">[OK] Validando contenido…</div>
-                      <div className="line dim">[OK] Transmitiendo paquete…</div>
-                      <div className="line success">&gt; MENSAJE RECIBIDO. TE RESPONDEREMOS PRONTO. GRACIAS, {sentName.toUpperCase()}.<span className="caret">_</span></div>
+                      <div className="line dim">{t.connecting}</div>
+                      <div className="line dim">{t.validating}</div>
+                      <div className="line dim">{t.transmitting}</div>
+                      <div className="line success">{t.received(sentName.toUpperCase())}<span className="caret">_</span></div>
                     </>
                   ) : (
-                    <div className="line error" role="alert">[ERROR] No se pudo transmitir el mensaje.<span className="caret">_</span></div>
+                    <div className="line error" role="alert">{t.sendError}<span className="caret">_</span></div>
                   )}
                   <div style={{ marginTop: 18 }}>
                     <button
@@ -194,7 +194,7 @@ export function About() {
                         setStatus("idle");
                       }}
                     >
-                      {status === "sent" ? "ENVIAR OTRO MENSAJE" : "REINTENTAR"}
+                      {status === "sent" ? t.sendAnother : m.states.retry}
                     </button>
                   </div>
                 </div>

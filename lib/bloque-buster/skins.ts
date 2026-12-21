@@ -28,7 +28,6 @@ export interface Art {
 export type SkinId = "classic" | "neon" | "retro";
 export interface Skin {
   id: SkinId;
-  name: string;
   background: string;
   drawBlock: (
     art: Art,
@@ -73,7 +72,6 @@ const RETRO_LIGHT = "#f4f4f4";
 export const SKINS: Record<SkinId, Skin> = {
   classic: {
     id: "classic",
-    name: "Clásico",
     background: "#000",
     drawBlock({ sprite }, x, y, w, h, color) {
       sprite([32, BLOCK_SPRITE_Y[color], 32, 16], x, y, w, h);
@@ -94,7 +92,6 @@ export const SKINS: Record<SkinId, Skin> = {
   },
   neon: {
     id: "neon",
-    name: "Neón",
     background: "#05060f",
     drawBlock({ ctx, glow }, x, y, w, h, color) {
       const c = NEON_COLORS[color];
@@ -151,7 +148,6 @@ export const SKINS: Record<SkinId, Skin> = {
   },
   retro: {
     id: "retro",
-    name: "Retro",
     background: "#1a1c2c",
     drawBlock({ ctx }, x, y, w, h, color) {
       ctx.fillStyle = RETRO_COLORS[color];

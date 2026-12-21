@@ -16,6 +16,6 @@ export interface ScoreRow {
   rank: number;
   name: string;
   score: number;
-  date: string;
+  date: string; // ISO (created_at); se formatea en el cliente según el idioma
 }
 export const CATS = ["TODOS", "ARCADE", "PUZZLE", "SHOOTER", "VERSUS"] as const;

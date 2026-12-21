@@ -1,4 +1,7 @@
+"use client";
+import { useMessages } from "@/components/games/preferences";
 export function Footer() {
+  const t = useMessages().footer;
   return (
     <footer
       style={{
@@ -11,7 +14,7 @@ export function Footer() {
         letterSpacing: "0.16em",
       }}
     >
-      © 2026 ARCADE VAULT · HECHO CON PIXELES Y NEÓN · v2.6.0
+      {t.text}
     </footer>
   );
 }

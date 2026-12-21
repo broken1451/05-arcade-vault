@@ -3,8 +3,12 @@ import { useMemo, useState } from "react";
 import { CATS } from "@/lib/games";
 import type { Category, Game } from "@/lib/games";
 import { GameCard } from "@/components/game-card";
+import { useMessages } from "@/components/games/preferences";
+import { localizeGame } from "@/lib/i18n/dictionary";
 type Filter = (typeof CATS)[number];
 export function Library({ games }: { games: Game[] }) {
+  const m = useMessages();
+  const t = m.library;
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<Filter>("TODOS");
   const filtered = useMemo(() => {
@@ -12,15 +16,15 @@ export function Library({ games }: { games: Game[] }) {
     return games.filter(
       (g) =>
         (cat === "TODOS" || g.cat === (cat as Category)) &&
-        g.title.toLowerCase().includes(needle),
+        (localizeGame(g, m).title.toLowerCase().includes(needle) || g.title.toLowerCase().includes(needle)),
     );
-  }, [games, q, cat]);
+  }, [games, q, cat, m]);
   return (
     <div className="fade-in">
       <section className="av-hero">
-        <h1 className="flicker">ARCADE VAULT</h1>
+        <h1 className="flicker">{t.title}</h1>
         <div className="sub">
-          INSERTA UNA MONEDA PARA JUGAR <span className="blink">_</span>
+          {t.sub} <span className="blink">_</span>
         </div>
       </section>
       <div className="av-filters">
@@ -29,7 +33,7 @@ export function Library({ games }: { games: Game[] }) {
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Buscar un juego por nombre…"
+            placeholder={t.searchPlaceholder}
           />
         </div>
         <div className="av-chips">
@@ -40,7 +44,7 @@ export function Library({ games }: { games: Game[] }) {
               className={"chip" + (cat === c ? " active" : "")}
               onClick={() => setCat(c)}
             >
-              {c}
+              {t.cats[c]}
             </button>
           ))}
         </div>
@@ -59,9 +63,9 @@ export function Library({ games }: { games: Game[] }) {
             }}
           >
             <div className="pixel" style={{ fontSize: 14, color: "var(--magenta)", marginBottom: 12 }}>
-              NO HAY RESULTADOS
+              {t.noResults}
             </div>
-            <div>Intenta otra búsqueda o categoría.</div>
+            <div>{t.noResultsHint}</div>
           </div>
         )}
       </div>

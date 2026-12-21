@@ -3,9 +3,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
 import type { MouseEvent } from "react";
+import { useMessages } from "@/components/games/preferences";
 import type { Game } from "@/lib/games";
-export function GameCard({ game }: { game: Game }) {
+import { formatNumber, localizeGame } from "@/lib/i18n/dictionary";
+export function GameCard({ game: raw }: { game: Game }) {
   const router = useRouter();
+  const m = useMessages();
+  const game = localizeGame(raw, m);
   const tiltRef = useRef<HTMLDivElement>(null);
   const href = `/games/${game.id}`;
   const onMove = (e: MouseEvent<HTMLDivElement>) => {
@@ -39,15 +43,15 @@ export function GameCard({ game }: { game: Game }) {
         <div className="desc">{game.short}</div>
         <div className="row">
           <div className="score-badge">
-            <span>MEJOR PUNTUACIÓN</span>
-            <b>{game.best?.toLocaleString("es-ES") ?? "—"}</b>
+            <span>{m.library.bestScore}</span>
+            <b>{game.best === null ? "—" : formatNumber(game.best, m.numberLocale)}</b>
           </div>
           <Link
             href={href}
             className={"btn" + btnColor}
             onClick={(e) => e.stopPropagation()}
           >
-            JUGAR
+            {m.library.play}
           </Link>
         </div>
       </div>

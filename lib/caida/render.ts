@@ -2,6 +2,7 @@
 import { ABILITIES, ABILITY_CONFIG } from "@/lib/caida/abilities";
 import { POWERUP_CONFIG, WILD } from "@/lib/caida/powerups";
 import { SKINS, type Skin } from "@/lib/caida/skins";
+import type { Messages } from "@/lib/i18n/dictionary";
 import { COLS, FIRST_SPECIAL, ROWS, type Piece, type View } from "@/lib/caida/types";
 export const W = 800;
 export const H = 600;
@@ -60,7 +61,8 @@ export function readPalette(canvas: HTMLCanvasElement): Palette {
     mono: css("--mono"),
   };
 }
-export function render(ctx: CanvasRenderingContext2D, p: Palette, v: View, scale: number) {
+// `m` son los textos del idioma con el que se creó el motor.
+export function render(ctx: CanvasRenderingContext2D, p: Palette, v: View, scale: number, m: Messages["caida"]) {
   const { canvas } = ctx;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = p.screen;
@@ -197,26 +199,26 @@ export function render(ctx: CanvasRenderingContext2D, p: Palette, v: View, scale
     ctx.fillStyle = p.screen;
     ctx.fillRect(BOARD_X, 0, COLS * BLOCK, H);
     ctx.globalAlpha = 1;
-    text("HABILIDADES", W / 2, 60, 16, p.ink);
-    text(`ENERGÍA ${v.energy}/${ABILITY_CONFIG.maxEnergy}`, W / 2, 96, 9);
+    text(m.canvas.abilitiesTitle, W / 2, 60, 16, p.ink);
+    text(m.canvas.energyOf(v.energy, ABILITY_CONFIG.maxEnergy), W / 2, 96, 9);
     ABILITIES.forEach((a, i) => {
       const r = abilityRect(i);
       ctx.globalAlpha = v.energy >= a.cost ? 1 : 0.4;
       box(r, a.color);
-      text(`${a.key}. ${a.name}`, r.x + 12, r.y + 22, 10, p.ink, "left");
+      text(`${a.key}. ${m.abilities[a.id].name}`, r.x + 12, r.y + 22, 10, p.ink, "left");
       text(String(a.cost), r.x + r.w - 12, r.y + 22, 10, p.ink, "right");
       ctx.font = `12px ${p.mono}`;
       ctx.fillStyle = p.label;
       ctx.textAlign = "left";
-      ctx.fillText(a.desc, r.x + 12, r.y + 48);
+      ctx.fillText(m.abilities[a.id].desc, r.x + 12, r.y + 48);
       ctx.globalAlpha = 1;
     });
-    text("Q O ESC CIERRA", W / 2, 470, 9);
+    text(m.canvas.closeMenu, W / 2, 470, 9);
   }
   ctx.restore();
   box({ x: BOARD_X - 1, y: 1, w: COLS * BLOCK + 2, h: H - 2 });
   // ── Columna derecha: siguiente y visión anticipada ─────────────────────────
-  text("SIGUIENTE", RIGHT_CX, 34);
+  text(m.canvas.next, RIGHT_CX, 34);
   centered(v.next, RIGHT_CX, 112, BLOCK);
   if (v.lookahead) v.lookahead.forEach((piece, i) => centered(piece, RIGHT_CX, 220 + i * 70, 14));
   // ── Columna izquierda ──────────────────────────────────────────────────────
@@ -230,13 +232,13 @@ export function render(ctx: CanvasRenderingContext2D, p: Palette, v: View, scale
     if (ch.badge) wrap(ch.badge, LEFT_CX, y + 24, BOARD_X - 30, 12, p.accent);
     return;
   }
-  text("RESERVA  C", LEFT_CX, 34);
+  text(m.canvas.hold, LEFT_CX, 34);
   if (v.hold) centered(v.hold, LEFT_CX, 100, 24, v.holdUsed ? 0.35 : 1);
   else box({ x: LEFT_CX - 48, y: 64, w: 96, h: 72 }, p.grid);
-  text("ENERGÍA  Q", LEFT_CX, 186);
+  text(m.canvas.energy, LEFT_CX, 186);
   box(ENERGY_RECT);
   bar(ENERGY_RECT.x + 4, ENERGY_RECT.y + 4, ENERGY_RECT.w - 8, v.energy / ABILITY_CONFIG.maxEnergy, p.colors[2], ENERGY_RECT.h - 8);
-  text("POWER-UPS", LEFT_CX, 278);
+  text(m.canvas.powerups, LEFT_CX, 278);
   for (let i = 0; i < POWERUP_CONFIG.maxInventory; i++) {
     const def = v.inventory[i];
     const r = slotRect(i);
@@ -245,13 +247,13 @@ export function render(ctx: CanvasRenderingContext2D, p: Palette, v: View, scale
     text(String(i + 1), r.x + r.w / 2, r.y + r.h + 12, 8);
     if (def && v.aimSlot === i) box({ x: r.x - 4, y: r.y - 4, w: r.w + 8, h: r.h + 8 }, p.ink);
   }
-  if (v.inventory.length) text(v.inventory.map((d) => d.name).join(" · "), LEFT_CX, 388, 7);
-  text(`COMBO x${v.combo}`, LEFT_CX, 430, 12, v.combo > 1 ? p.accent : p.label);
-  if (v.b2b) text("BACK-TO-BACK", LEFT_CX, 456, 9, p.colors[2]);
+  if (v.inventory.length) text(v.inventory.map((d) => m.powerups[d.id as keyof typeof m.powerups].name).join(" · "), LEFT_CX, 388, 7);
+  text(m.canvas.combo(v.combo), LEFT_CX, 430, 12, v.combo > 1 ? p.accent : p.label);
+  if (v.b2b) text(m.canvas.backToBack, LEFT_CX, 456, 9, p.colors[2]);
   let row = 496;
   for (const a of ABILITIES) {
     if (!a.durationMs || v.timers[a.id] <= 0) continue;
-    text(a.name, LEFT_CX, row, 8);
+    text(m.abilities[a.id].name, LEFT_CX, row, 8);
     bar(LEFT_CX - 80, row + 10, 160, v.timers[a.id] / a.durationMs, a.color, 6);
     row += 38;
   }

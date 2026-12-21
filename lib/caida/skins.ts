@@ -28,7 +28,6 @@ export interface Cell {
 }
 export interface Skin {
   id: SkinId;
-  name: string;
   ghostAlpha: number;
   colors: (string | null)[];
   drawCell: (ctx: CanvasRenderingContext2D, cell: Cell) => void;
@@ -37,7 +36,6 @@ export type SkinId = "neon" | "retro" | "pastel" | "pixel";
 export const SKINS: Record<SkinId, Skin> = {
   retro: {
     id: 'retro',
-    name: 'Retro',
     ghostAlpha: 0.2,
     colors: [
       null,
@@ -61,7 +59,6 @@ export const SKINS: Record<SkinId, Skin> = {
   },
   neon: {
     id: 'neon',
-    name: 'Neón',
     ghostAlpha: 0.3,
     colors: [
       null,
@@ -95,7 +92,6 @@ export const SKINS: Record<SkinId, Skin> = {
   },
   pastel: {
     id: 'pastel',
-    name: 'Pastel',
     ghostAlpha: 0.3,
     colors: [
       null,
@@ -131,7 +127,6 @@ export const SKINS: Record<SkinId, Skin> = {
   },
   pixel: {
     id: 'pixel',
-    name: 'Píxel',
     ghostAlpha: 0.25,
     colors: [
       null,

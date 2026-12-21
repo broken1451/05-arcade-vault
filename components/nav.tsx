@@ -2,16 +2,19 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { LangSwitch } from "@/components/lang-switch";
+import { useMessages } from "@/components/games/preferences";
 import { useSession } from "@/lib/session";
 export function Nav() {
   const pathname = usePathname();
+  const t = useMessages().nav;
   const { user, signOut } = useSession();
   const [open, setOpen] = useState(false);
   const links = [
-    { href: "/home", label: "Inicio", active: pathname === "/home" },
-    { href: "/games", label: "Games", active: pathname.startsWith("/games") },
-    { href: "/salon", label: "Salón de la Fama", active: pathname.startsWith("/salon") },
-    { href: "/about", label: "Acerca de", active: pathname.startsWith("/about") },
+    { href: "/home", label: t.home, active: pathname === "/home" },
+    { href: "/games", label: t.games, active: pathname.startsWith("/games") },
+    { href: "/salon", label: t.hall, active: pathname.startsWith("/salon") },
+    { href: "/about", label: t.about, active: pathname.startsWith("/about") },
   ];
   const isAuth = pathname.startsWith("/auth");
   const close = () => setOpen(false);
@@ -34,22 +37,23 @@ export function Nav() {
         <div className="spacer"></div>
         <div className="coin-counter">
           <span className="coin"></span>
-          <span>CRÉDITOS · 03</span>
+          <span>{t.credits}</span>
         </div>
+        <LangSwitch className="in-bar" />
         {user ? (
           <button type="button" className="btn ghost auth-btn" onClick={signOut}>
             {user.name} ▾
           </button>
         ) : (
           <Link href="/auth" className="btn auth-btn">
-            Iniciar Sesión
+            {t.signIn}
           </Link>
         )}
         <button
           type="button"
           className="btn ghost hamburger"
           onClick={() => setOpen(true)}
-          aria-label="Menú"
+          aria-label={t.menu}
         >
           ≡
         </button>
@@ -57,7 +61,7 @@ export function Nav() {
       <div className={"av-mobile-backdrop" + (open ? " open" : "")} onClick={close}></div>
       <aside className={"av-mobile-panel" + (open ? " open" : "")}>
         <div className="pixel neon-cyan" style={{ fontSize: 11, marginBottom: 16 }}>
-          MENÚ
+          {t.menuTitle}
         </div>
         {links.map((l) => (
           <Link key={l.href} href={l.href} className={l.active ? "active" : ""} onClick={close}>
@@ -65,11 +69,12 @@ export function Nav() {
           </Link>
         ))}
         <Link href="/auth" className={isAuth ? "active" : ""} onClick={close}>
-          {user ? "Cuenta" : "Iniciar Sesión"}
+          {user ? t.account : t.signIn}
         </Link>
+        <LangSwitch className="in-panel" />
         <div style={{ flex: 1 }}></div>
         <div className="pixel" style={{ fontSize: 9, color: "var(--ink-faint)", letterSpacing: "0.16em" }}>
-          CRÉDITOS · 03
+          {t.credits}
         </div>
       </aside>
     </>

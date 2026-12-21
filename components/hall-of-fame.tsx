@@ -1,17 +1,22 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useMessages } from "@/components/games/preferences";
 import { getPlayerBest, getTopScores } from "@/lib/data/scores";
 import type { Game, ScoreRow } from "@/lib/games";
+import { formatDate, formatNumber, localizeGame } from "@/lib/i18n/dictionary";
 import { useSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/client";
-const fmt = (n: number) => n.toLocaleString("es-ES");
 const PODIUM = [" top1", " top2", " top3"];
 export function HallOfFame({ games }: { games: Game[] }) {
+  const m = useMessages();
+  const t = m.hallOfFame;
+  const fmt = (n: number) => formatNumber(n, m.numberLocale);
+  const fmtDate = (iso: string) => formatDate(iso, m.dateLocale);
   const { user } = useSession();
   const [tab, setTab] = useState("asteroides");
   const [attempt, setAttempt] = useState(0);
-  const game = games.find((g) => g.id === tab) ?? games[0];
+  const game = localizeGame(games.find((g) => g.id === tab) ?? games[0], m);
   const ranked = game.hasLeaderboard;
   // Mismo recorte que al guardar: ver game-player.
   const playerName = user?.name.slice(0, 10).trim();
@@ -57,20 +62,20 @@ export function HallOfFame({ games }: { games: Game[] }) {
     const r = rows[i];
     return (
       <div className={"podium-slot " + className}>
-        {i === 0 && <div className="pixel podium-champion">CAMPEÓN</div>}
+        {i === 0 && <div className="pixel podium-champion">{t.champion}</div>}
         <div className="rank-num">0{i + 1}</div>
-        <div className="name">{r?.name ?? "LIBRE"}</div>
+        <div className="name">{r?.name ?? t.free}</div>
         <div className="score">{r ? fmt(r.score) : "—"}</div>
-        <div className="date">{r?.date ?? "—"}</div>
+        <div className="date">{r ? fmtDate(r.date) : "—"}</div>
       </div>
     );
   };
   return (
     <div className="av-hall fade-in">
       <div className="hall-head">
-        <h1>SALÓN DE LA FAMA</h1>
+        <h1>{t.title}</h1>
         <p className="pixel" style={{ fontSize: 10 }}>
-          LOS NOMBRES QUE NUNCA SE BORRAN DE LA PANTALLA
+          {t.subtitle}
         </p>
       </div>
       <div className="hall-tabs">
@@ -81,33 +86,31 @@ export function HallOfFame({ games }: { games: Game[] }) {
             className={"chip" + (game.id === g.id ? " active" : "")}
             onClick={() => setTab(g.id)}
           >
-            {g.title}
+            {localizeGame(g, m).title}
           </button>
         ))}
       </div>
       {loading ? (
         <div className="av-state" role="status">
           <div className="pixel neon-cyan av-state-title">
-            CARGANDO RANKING<span className="blink">_</span>
+            {m.leaderboard.loading}<span className="blink">_</span>
           </div>
         </div>
       ) : failed ? (
         <div className="av-state" role="alert">
-          <p>No se pudo cargar el ranking de {game.title}.</p>
+          <p>{t.gameLoadError(game.title)}</p>
           <button
             type="button"
             className="btn"
             onClick={() => setAttempt((n) => n + 1)}
           >
-            REINTENTAR
+            {m.states.retry}
           </button>
         </div>
       ) : rows.length === 0 ? (
         <div className="av-state">
           <p>
-            {ranked
-              ? "Aún no hay puntuaciones. Juega una partida y estrena el ranking."
-              : "Este juego aún no tiene ranking."}
+            {ranked ? m.leaderboard.empty : m.leaderboard.unranked}
           </p>
         </div>
       ) : (
@@ -119,10 +122,10 @@ export function HallOfFame({ games }: { games: Game[] }) {
           </div>
           <div className="hall-table">
             <div className="th">
-              <div>RANGO</div>
-              <div>JUGADOR</div>
-              <div>PUNTUACIÓN</div>
-              <div>FECHA</div>
+              <div>{t.rank}</div>
+              <div>{t.player}</div>
+              <div>{t.score}</div>
+              <div>{t.date}</div>
             </div>
             {rows.map((r, i) => (
               <div
@@ -133,13 +136,13 @@ export function HallOfFame({ games }: { games: Game[] }) {
                 <div className="rk">#{String(r.rank).padStart(2, "0")}</div>
                 <div className="pl">{r.name}</div>
                 <div className="sc">{fmt(r.score)}</div>
-                <div className="dt">{r.date}</div>
+                <div className="dt">{fmtDate(r.date)}</div>
               </div>
             ))}
             {best && (
               <>
                 <div className="tr you-label">
-                  ▸ TU MEJOR MARCA EN {game.title}
+                  {t.yourBest(game.title)}
                 </div>
                 <div
                   className="tr you"
@@ -160,7 +163,7 @@ export function HallOfFame({ games }: { games: Game[] }) {
                   >
                     {fmt(best.score)}
                   </div>
-                  <div className="dt">{best.date}</div>
+                  <div className="dt">{fmtDate(best.date)}</div>
                 </div>
               </>
             )}
@@ -169,7 +172,7 @@ export function HallOfFame({ games }: { games: Game[] }) {
       )}
       <div style={{ textAlign: "center", marginTop: 32 }}>
         <Link href="/games" className="btn lg">
-          VOLVER A LA BIBLIOTECA
+          {t.backToLibrary}
         </Link>
       </div>
     </div>

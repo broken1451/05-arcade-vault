@@ -36,6 +36,9 @@ All three can only be started by the user. Skills live in `.agents/skills/`; `.c
 - `game-planner` (`.claude/agents/game-planner.md`): decides which game to add next and recommends one plus two alternatives. Use it before `/nuevo-juego`, when the user asks what game to add or wants ideas. It writes no code or specs.
 - Its state lives in `.claude/agent-memory/game-planner/`: `MEMORY.md` (recommended games and whether they were accepted or rejected) and `TODO.md` (every idea, alternatives included).
 - When the user accepts or rejects a suggestion, pass the decision and the reason to the agent so it records them. Don't edit those files by hand.
+- `game-jam` (`.claude/agents/game-jam.md`): given a theme, designs one game and writes at least two full specs (base game and expansion) in `specs/game-jam/<game-id>/`, without asking questions. Use it when the user gives a jam theme; use `game-planner` when they only want to decide which game to add. It writes no code.
+- `skin-designer` (`.claude/agents/skin-designer.md`): audits that every real game has at least three skins (`classic` default, `neon`, `retro`), using `caida` as reference, and writes a draft spec for what is missing. Use it when the user asks to review or complete skins. It writes no code; its state lives in `.claude/agent-memory/skin-designer/`.
+- Jam specs are always drafts titled `JAM-NN`. `/spec-impl` only looks in `specs/`, so an approved one must first be moved there with the next free number, updating its title and dependencies.
 
 ## Stack and conventions
 

@@ -43,4 +43,13 @@ const THEME_IDS = SCREEN_THEMES.map((t) => t.id);
 const SKIN_IDS = ["neon", "retro", "pastel", "pixel"] as const;
 export const useScreenTheme = () => usePreference("av-screen-theme", THEME_IDS, "neon");
 export const useSkin = () => usePreference("av-caida-skin", SKIN_IDS, "neon");
+const BLOQUE_BUSTER_SKIN_IDS = ["classic", "neon", "retro"] as const;
+export const useBloqueBusterSkin = () =>
+  usePreference("av-bloque-buster-skin", BLOQUE_BUSTER_SKIN_IDS, "classic");
+const SERPENTINA_SKIN_IDS = ["classic", "neon", "retro"] as const;
+export const useSerpentinaSkin = () =>
+  usePreference("av-serpentina-skin", SERPENTINA_SKIN_IDS, "classic");
+const ASTEROIDES_SKIN_IDS = ["classic", "neon", "retro"] as const;
+export const useAsteroidesSkin = () =>
+  usePreference("av-asteroides-skin", ASTEROIDES_SKIN_IDS, "classic");
 export const useStartLevel = () => usePreference("av-caida-start-level", START_LEVELS, "1");

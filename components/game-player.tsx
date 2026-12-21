@@ -5,8 +5,15 @@ import { GameCanvas } from "@/components/games/game-canvas";
 import { GameStart } from "@/components/games/game-start";
 import { getRealGame } from "@/components/games/registry";
 import { CaidaOptions } from "@/components/games/caida-options";
+import { SkinPicker } from "@/components/games/skin-picker";
+import { SKIN_LIST as AST_SKINS } from "@/lib/asteroids/skins";
+import { SKIN_LIST as BB_SKINS } from "@/lib/bloque-buster/skins";
+import { SKIN_LIST as SERP_SKINS } from "@/lib/serpentina/skins";
 import {
   START_LEVELS,
+  useAsteroidesSkin,
+  useBloqueBusterSkin,
+  useSerpentinaSkin,
   useScreenTheme,
   useSkin,
   useStartLevel,
@@ -26,7 +33,17 @@ export function GamePlayer({ game }: { game: Game }) {
   const { score, lives, lines } = stats;
   const [paused, setPaused] = useState(false);
   const [savedTheme] = useScreenTheme();
-  const [skin] = useSkin();
+  const [caidaSkin] = useSkin();
+  const [astSkin, setAstSkin] = useAsteroidesSkin();
+  const hasAstSkins = game.id === "asteroides";
+  const [bbSkin, setBbSkin] = useBloqueBusterSkin();
+  const hasBbSkins = game.id === "bloque-buster";
+  const [serpSkin, setSerpSkin] = useSerpentinaSkin();
+  const hasSerpSkins = game.id === "serpentina";
+  let skin: string = caidaSkin;
+  if (hasAstSkins) skin = astSkin;
+  else if (hasBbSkins) skin = bbSkin;
+  else if (hasSerpSkins) skin = serpSkin;
   const [startLevel, setStartLevel] = useStartLevel();
   const theme = real?.extras ? savedTheme : "neon";
   const [challenge, setChallenge] = useState<GameOptions["challenge"]>(null);
@@ -194,11 +211,20 @@ export function GamePlayer({ game }: { game: Game }) {
           locked={playing}
         />
       )}
+      {hasAstSkins && (
+        <SkinPicker value={astSkin} options={AST_SKINS} onChange={(id) => setAstSkin(id as typeof astSkin)} />
+      )}
+      {hasBbSkins && (
+        <SkinPicker value={bbSkin} options={BB_SKINS} onChange={(id) => setBbSkin(id as typeof bbSkin)} />
+      )}
+      {hasSerpSkins && (
+        <SkinPicker value={serpSkin} options={SERP_SKINS} onChange={(id) => setSerpSkin(id as typeof serpSkin)} />
+      )}
       <div className="crt">
         <div
           className="crt-screen"
           data-theme={theme}
-          data-skin={real?.extras ? skin : undefined}
+          data-skin={real?.extras || hasAstSkins || hasBbSkins || hasSerpSkins ? skin : undefined}
         >
           {real && !started ? (
             <GameStart

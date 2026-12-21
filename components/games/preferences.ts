@@ -1,4 +1,5 @@
 import { useCallback, useSyncExternalStore } from "react";
+import { DEFAULT_LANG, LANGS, MESSAGES } from "@/lib/i18n/dictionary";
 // Preferencias del jugador guardadas en localStorage. El servidor siempre pinta el valor por defecto.
 const listeners = new Set<() => void>();
 const memory = new Map<string, string>(); // sin almacenamiento, duran lo que la pestaña
@@ -24,24 +25,17 @@ function subscribe(listener: () => void) {
     listeners.delete(listener);
   };
 }
-function usePreference<T extends string>(key: string, values: readonly T[], fallback: T) {
+export function usePreference<T extends string>(key: string, values: readonly T[], fallback: T) {
   const saved = useSyncExternalStore(subscribe, () => read(key), () => null);
   const value = values.find((v) => v === saved) ?? fallback;
   const select = useCallback((next: T) => write(key, next), [key]);
   return [value, select] as const;
 }
 // Los colores de cada tema están en app/globals.css; "neon" es el de la app.
-export const SCREEN_THEMES = [
-  { id: "neon", name: "Arcade" },
-  { id: "light", name: "Claro" },
-  { id: "lcd", name: "LCD" },
-  { id: "amber", name: "Ámbar" },
-  { id: "sunset", name: "Ocaso" },
-] as const;
+export const SCREEN_THEME_IDS = ["neon", "light", "lcd", "amber", "sunset"] as const;
 export const START_LEVELS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"] as const;
-const THEME_IDS = SCREEN_THEMES.map((t) => t.id);
-const SKIN_IDS = ["neon", "retro", "pastel", "pixel"] as const;
-export const useScreenTheme = () => usePreference("av-screen-theme", THEME_IDS, "neon");
+export const SKIN_IDS = ["neon", "retro", "pastel", "pixel"] as const;
+export const useScreenTheme = () => usePreference("av-screen-theme", SCREEN_THEME_IDS, "neon");
 export const useSkin = () => usePreference("av-caida-skin", SKIN_IDS, "neon");
 const BLOQUE_BUSTER_SKIN_IDS = ["classic", "neon", "retro"] as const;
 export const useBloqueBusterSkin = () =>
@@ -53,3 +47,9 @@ const ASTEROIDES_SKIN_IDS = ["classic", "neon", "retro"] as const;
 export const useAsteroidesSkin = () =>
   usePreference("av-asteroides-skin", ASTEROIDES_SKIN_IDS, "classic");
 export const useStartLevel = () => usePreference("av-caida-start-level", START_LEVELS, "1");
+export const useLang = () => usePreference("av-lang", LANGS, DEFAULT_LANG);
+// Diccionario del idioma elegido. El servidor pinta siempre el idioma por defecto.
+export function useMessages() {
+  const [lang] = useLang();
+  return MESSAGES[lang];
+}

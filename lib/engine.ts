@@ -1,4 +1,5 @@
 // Contrato común de los motores de juego.
+import type { Lang } from "@/lib/i18n/dictionary";
 export interface GameStats {
   score: number;
   lives?: number; // solo Asteroides
@@ -8,6 +9,9 @@ export interface GameStats {
 export interface GameOptions {
   startLevel?: number;
   challenge?: { id: string; level: number } | null;
+  // Idioma de los textos del canvas, por defecto "en". El motor lo lee una sola vez al crearse;
+  // BLOQUE BUSTER y SERPENTINA lo aceptan y no lo usan.
+  lang?: Lang;
 }
 export interface ChallengeOutcome {
   won: boolean;

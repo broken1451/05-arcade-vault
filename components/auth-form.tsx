@@ -2,9 +2,11 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { useMessages } from "@/components/games/preferences";
 import { useSession } from "@/lib/session";
 export function AuthForm() {
   const router = useRouter();
+  const t = useMessages().auth;
   const { login } = useSession();
   const [tab, setTab] = useState<"in" | "up">("in");
   const [user, setUser] = useState("");
@@ -25,20 +27,20 @@ export function AuthForm() {
             className="mono"
             style={{ fontSize: 11, color: "var(--ink-faint)", letterSpacing: "0.16em", marginTop: 6 }}
           >
-            ACCESO AL SISTEMA · v2.6
+            {t.subtitle}
           </div>
         </div>
         <div className="auth-tabs">
           <button type="button" className={tab === "in" ? "on" : ""} onClick={() => setTab("in")}>
-            INICIAR SESIÓN
+            {t.signInTab}
           </button>
           <button type="button" className={tab === "up" ? "on" : ""} onClick={() => setTab("up")}>
-            CREAR CUENTA
+            {t.signUpTab}
           </button>
         </div>
         <form onSubmit={submit}>
           <div className="field">
-            <label htmlFor="auth-user">Usuario</label>
+            <label htmlFor="auth-user">{t.user}</label>
             <input
               id="auth-user"
               value={user}
@@ -48,7 +50,7 @@ export function AuthForm() {
           </div>
           {tab === "up" && (
             <div className="field slide-in">
-              <label htmlFor="auth-email">Correo electrónico</label>
+              <label htmlFor="auth-email">{t.email}</label>
               <input
                 id="auth-email"
                 type="email"
@@ -59,7 +61,7 @@ export function AuthForm() {
             </div>
           )}
           <div className="field">
-            <label htmlFor="auth-pass">Contraseña</label>
+            <label htmlFor="auth-pass">{t.password}</label>
             <input
               id="auth-pass"
               type="password"
@@ -69,7 +71,7 @@ export function AuthForm() {
             />
           </div>
           <button className="btn lg" type="submit" style={{ width: "100%", marginTop: 8 }}>
-            {tab === "in" ? "ENTRAR AL VAULT" : "CREAR Y JUGAR"}
+            {tab === "in" ? t.enter : t.createAndPlay}
           </button>
         </form>
         <button
@@ -78,9 +80,9 @@ export function AuthForm() {
           style={{ width: "100%", marginTop: 10 }}
           onClick={() => router.push("/home")}
         >
-          JUGAR COMO INVITADO
+          {t.guest}
         </button>
-        <div className="auth-divider">O CONTINÚA CON</div>
+        <div className="auth-divider">{t.divider}</div>
         <div className="social">
           <button className="btn ghost" type="button">◆ GOOGLE</button>
           <button className="btn ghost" type="button">▣ GITHUB</button>
@@ -94,7 +96,7 @@ export function AuthForm() {
             letterSpacing: "0.1em",
           }}
         >
-          AL ENTRAR ACEPTAS LOS TÉRMINOS DEL SALÓN ARCADE
+          {t.terms}
         </div>
       </div>
     </div>

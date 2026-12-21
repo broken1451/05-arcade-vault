@@ -1,8 +1,10 @@
 "use client";
+import { useMessages } from "@/components/games/preferences";
+import type { Messages } from "@/lib/i18n/dictionary";
 // Selector ligero de skin para juegos sin `extras`; reutiliza el estilo de `.game-options`.
 interface SkinPickerProps {
   value: string;
-  options: readonly { id: string; name: string }[];
+  options: readonly { id: string }[];
   onChange: (id: string) => void;
 }
 export function SkinPicker({
@@ -10,10 +12,11 @@ export function SkinPicker({
   options,
   onChange,
 }: Readonly<SkinPickerProps>) {
+  const t = useMessages();
   return (
     <div className="game-options">
       <label>
-        Skin
+        {t.options.skin}
         <select
           value={value}
           onChange={(e) => {
@@ -24,7 +27,7 @@ export function SkinPicker({
         >
           {options.map((s) => (
             <option key={s.id} value={s.id}>
-              {s.name}
+              {t.skins[s.id as keyof Messages["skins"]]}
             </option>
           ))}
         </select>

@@ -1,10 +1,11 @@
 "use client";
 import { useSyncExternalStore } from "react";
-import { SCREEN_THEMES, useScreenTheme, useSkin } from "@/components/games/preferences";
+import { SCREEN_THEME_IDS, useMessages, useScreenTheme, useSkin } from "@/components/games/preferences";
 import { getSound, serverSound, setVolume, subscribeSound, toggleMute, unlockAudio } from "@/lib/caida/audio";
 import { CHALLENGES, getLevelStats, isUnlocked } from "@/lib/caida/challenges";
 import { SKINS } from "@/lib/caida/skins";
 import type { GameOptions } from "@/lib/engine";
+import type { Messages } from "@/lib/i18n/dictionary";
 type Challenge = GameOptions["challenge"];
 interface CaidaOptionsProps {
   challenge: Challenge;
@@ -14,6 +15,8 @@ interface CaidaOptionsProps {
 // El foco se suelta para que las flechas y Espacio sigan siendo del juego.
 const release = () => (document.activeElement as HTMLElement | null)?.blur();
 export function CaidaOptions({ challenge, onChallenge, locked }: Readonly<CaidaOptionsProps>) {
+  const t = useMessages();
+  const text = (id: string) => t.caida.challenges[id as keyof Messages["caida"]["challenges"]];
   const [theme, setTheme] = useScreenTheme();
   const [skin, setSkin] = useSkin();
   const sound = useSyncExternalStore(subscribeSound, getSound, serverSound);
@@ -22,7 +25,7 @@ export function CaidaOptions({ challenge, onChallenge, locked }: Readonly<CaidaO
   return (
     <div className="game-options">
       <label>
-        Modo
+        {t.options.mode}
         <select
           value={challenge?.id ?? ""}
           disabled={locked}
@@ -31,17 +34,17 @@ export function CaidaOptions({ challenge, onChallenge, locked }: Readonly<CaidaO
             release();
           }}
         >
-          <option value="">Clásico</option>
+          <option value="">{t.options.classic}</option>
           {CHALLENGES.map((c) => (
             <option key={c.id} value={c.id}>
-              Desafío: {c.name}
+              {t.options.challengePrefix(text(c.id).name)}
             </option>
           ))}
         </select>
       </label>
       {def && challenge && (
         <label>
-          Nivel
+          {t.options.level}
           <select
             value={challenge.level}
             disabled={locked}
@@ -50,17 +53,17 @@ export function CaidaOptions({ challenge, onChallenge, locked }: Readonly<CaidaO
               release();
             }}
           >
-            {def.levels.map((level, i) => (
-              <option key={level.label} value={i} disabled={!isUnlocked(def.id, i)}>
+            {def.levels.map((_, i) => (
+              <option key={i} value={i} disabled={!isUnlocked(def.id, i)}>
                 {isUnlocked(def.id, i) ? "" : "🔒 "}
-                {i + 1}: {level.label}
+                {i + 1}: {text(def.id).levels[i]}
               </option>
             ))}
           </select>
         </label>
       )}
       <label>
-        Skin
+        {t.options.skin}
         <select
           value={skin}
           onChange={(e) => {
@@ -70,13 +73,13 @@ export function CaidaOptions({ challenge, onChallenge, locked }: Readonly<CaidaO
         >
           {Object.values(SKINS).map((s) => (
             <option key={s.id} value={s.id}>
-              {s.name}
+              {t.skins[s.id]}
             </option>
           ))}
         </select>
       </label>
       <label>
-        Tema
+        {t.options.theme}
         <select
           value={theme}
           onChange={(e) => {
@@ -84,9 +87,9 @@ export function CaidaOptions({ challenge, onChallenge, locked }: Readonly<CaidaO
             release();
           }}
         >
-          {SCREEN_THEMES.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
+          {SCREEN_THEME_IDS.map((id) => (
+            <option key={id} value={id}>
+              {t.themes[id]}
             </option>
           ))}
         </select>
@@ -101,14 +104,14 @@ export function CaidaOptions({ challenge, onChallenge, locked }: Readonly<CaidaO
             release();
           }}
         >
-          {sound.muted || sound.volume === 0 ? "Sin sonido" : "Sonido"}
+          {sound.muted || sound.volume === 0 ? t.options.muted : t.options.sound}
         </button>
         <input
           type="range"
           min={0}
           max={100}
           step={5}
-          aria-label="Volumen"
+          aria-label={t.options.volume}
           value={Math.round(sound.volume * 100)}
           onChange={(e) => {
             unlockAudio();
@@ -119,8 +122,8 @@ export function CaidaOptions({ challenge, onChallenge, locked }: Readonly<CaidaO
       </div>
       {def && (
         <p>
-          {def.desc}
-          {stats?.attempts ? ` Victorias: ${stats.wins}/${stats.attempts}. ${stats.bestText}` : ""}
+          {text(def.id).desc}
+          {stats?.attempts ? t.options.record(stats.wins, stats.attempts, stats.bestText) : ""}
         </p>
       )}
     </div>

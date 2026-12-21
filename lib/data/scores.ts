@@ -3,13 +3,6 @@ import type { ScoreRow } from "@/lib/games";
 import type { Database } from "@/lib/supabase/types";
 // Reciben el cliente para servir tanto en el servidor como en el navegador.
 type Client = SupabaseClient<Database>;
-// Zona fija: servidor y navegador deben mostrar la misma fecha.
-const dateFormat = new Intl.DateTimeFormat("es-ES", {
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-  timeZone: "UTC",
-});
 function toScoreRow(
   row: { name: string; score: number; created_at: string },
   rank: number,
@@ -18,7 +11,7 @@ function toScoreRow(
     rank,
     name: row.name,
     score: row.score,
-    date: dateFormat.format(new Date(row.created_at)),
+    date: row.created_at,
   };
 }
 export async function getTopScores(

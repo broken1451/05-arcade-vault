@@ -1,5 +1,6 @@
+import type { Messages } from "@/lib/i18n/dictionary";
 // Sistema de habilidades cargables: lógica pura (sin DOM). El pegamento y el render viven en game.js.
-// Para añadir una habilidad: entrada en ABILITIES {id, name, icon, color, cost, key, durationMs?, desc}
+// Para añadir una habilidad: entrada en ABILITIES {id, icon, color, cost, key, durationMs?} y su texto (name, desc) en el diccionario
 // y un caso en `ABILITY_EFFECTS` (game.js). Las reglas anti-conflicto están en `canActivate`.
 export const ABILITY_CONFIG = {
   maxEnergy: 100,
@@ -10,19 +11,17 @@ export const ABILITY_CONFIG = {
 export type AbilityId = "lookahead" | "swap" | "slow" | "undo";
 export interface Ability {
   id: AbilityId;
-  name: string;
   icon: string;
   color: string;
   cost: number;
   key: number;
   durationMs?: number;
-  desc: string;
 }
 export const ABILITIES: Ability[] = [
-  { id: 'lookahead', name: 'Visión anticipada', icon: '🔮', color: '#ba68c8', cost: 30, key: 1, durationMs: 20000, desc: 'Revela las siguientes 5 piezas' },
-  { id: 'swap',      name: 'Intercambio',       icon: '🔀', color: '#ffb74d', cost: 25, key: 2, desc: 'Cambia la pieza actual por otra' },
-  { id: 'slow',      name: 'Tiempo lento',      icon: '🐢', color: '#4fc3f7', cost: 40, key: 3, durationMs: 10000, desc: 'Caída más lenta durante 10 s' },
-  { id: 'undo',      name: 'Deshacer',          icon: '⏪', color: '#ef5350', cost: 50, key: 4, desc: 'Revierte la última colocación' },
+  { id: 'lookahead', icon: '🔮', color: '#ba68c8', cost: 30, key: 1, durationMs: 20000 },
+  { id: 'swap',      icon: '🔀', color: '#ffb74d', cost: 25, key: 2 },
+  { id: 'slow',      icon: '🐢', color: '#4fc3f7', cost: 40, key: 3, durationMs: 10000 },
+  { id: 'undo',      icon: '⏪', color: '#ef5350', cost: 50, key: 4 },
 ];
 export const ABILITY_BY_ID = Object.fromEntries(ABILITIES.map(a => [a.id, a])) as Record<AbilityId, Ability>;
 export function createAbilityState<Snapshot>() {
@@ -45,15 +44,20 @@ export function addEnergy(state: AbilityState<unknown>, cleared: number) {
 }
 // null si se puede activar; si no, el motivo (texto para mostrar al jugador).
 // ctx: { aiming, gameOver } — estado del juego que la lógica pura no conoce.
-export function canActivate(state: AbilityState<unknown>, id: AbilityId, ctx: { aiming: boolean; gameOver: boolean }) {
+export function canActivate(
+  state: AbilityState<unknown>,
+  id: AbilityId,
+  ctx: { aiming: boolean; gameOver: boolean },
+  m: Messages["caida"],
+) {
   const def = ABILITY_BY_ID[id];
-  if (!def) return 'Habilidad desconocida';
-  if (ctx.gameOver) return 'Partida terminada';
-  if (state.energy < def.cost) return 'Energía insuficiente';
-  if (ctx.aiming) return 'Termina de apuntar el power-up';
-  if (def.durationMs && state.timers[id] > 0) return `${def.name} ya está activa`;
-  if (id === 'undo' && !state.snapshot) return 'Nada que deshacer';
-  if (id === 'swap' && state.undoneThisPiece) return 'No se puede tras Deshacer';
+  if (!def) return m.reasons.unknown;
+  if (ctx.gameOver) return m.reasons.over;
+  if (state.energy < def.cost) return m.reasons.energy;
+  if (ctx.aiming) return m.reasons.aiming;
+  if (def.durationMs && state.timers[id] > 0) return m.reasons.active(m.abilities[id].name);
+  if (id === 'undo' && !state.snapshot) return m.reasons.nothingToUndo;
+  if (id === 'swap' && state.undoneThisPiece) return m.reasons.swapAfterUndo;
   return null;
 }
 // Descuenta la energía y arranca el temporizador si la habilidad es temporal.

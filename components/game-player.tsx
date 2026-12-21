@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { GameCanvas } from "@/components/games/game-canvas";
 import { GameStart } from "@/components/games/game-start";
-import { getRealGame } from "@/components/games/registry";
+import { getGameText, getRealGame } from "@/components/games/registry";
 import { CaidaOptions } from "@/components/games/caida-options";
 import { SkinPicker } from "@/components/games/skin-picker";
 import { SKIN_LIST as AST_SKINS } from "@/lib/asteroids/skins";
@@ -14,6 +14,7 @@ import {
   useAsteroidesSkin,
   useBloqueBusterSkin,
   useSerpentinaSkin,
+  useLang,
   useScreenTheme,
   useSkin,
   useStartLevel,
@@ -23,11 +24,15 @@ import type { ChallengeOutcome, GameOptions, GameStats } from "@/lib/engine";
 import { saveScore } from "@/lib/data/scores";
 import type { Game } from "@/lib/games";
 import { useSession } from "@/lib/session";
+import { formatNumber, MESSAGES } from "@/lib/i18n/dictionary";
 import { createClient } from "@/lib/supabase/client";
-const fmt = (n: number) => n.toLocaleString("es-ES");
 export function GamePlayer({ game }: { game: Game }) {
   const { user } = useSession();
+  const [lang] = useLang();
+  const t = MESSAGES[lang];
+  const fmt = (n: number) => formatNumber(n, t.numberLocale);
   const real = getRealGame(game.id); // sin entrada, la arena es simulada
+  const texts = getGameText(t, game.id);
   const initialStats: GameStats = { score: 0, ...(real?.hud ?? { lives: 3 }) };
   const [stats, setStats] = useState(initialStats);
   const { score, lives, lines } = stats;
@@ -69,7 +74,7 @@ export function GamePlayer({ game }: { game: Game }) {
   const playing = real !== undefined && started && !over;
   // La sesión se hidrata tras el primer render, así que el nombre se deriva
   // en lugar de copiarse a un estado inicial.
-  const name = editedName ?? user?.name.slice(0, 10) ?? "INVITADO";
+  const name = editedName ?? user?.name.slice(0, 10) ?? t.player.guest;
   const level = real ? (stats.level ?? 1) : 1 + Math.floor(score / 2500);
   useEffect(() => {
     if (real || over || paused) return;
@@ -156,29 +161,29 @@ export function GamePlayer({ game }: { game: Game }) {
       <div className="player-hud">
         <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
           <div className="hud-stat">
-            <div className="l">Jugador</div>
+            <div className="l">{t.player.hud.player}</div>
             <div className="v" style={{ color: "var(--ink)" }}>
               {name}
             </div>
           </div>
           <div className="hud-stat">
-            <div className="l">Puntuación</div>
+            <div className="l">{t.player.hud.score}</div>
             <div className="v">{fmt(score)}</div>
           </div>
           {lives !== undefined && (
             <div className="hud-stat lives">
-              <div className="l">Vidas</div>
+              <div className="l">{t.player.hud.lives}</div>
               <div className="v">{"♥ ".repeat(lives).trim() || "—"}</div>
             </div>
           )}
           {lines !== undefined && (
             <div className="hud-stat">
-              <div className="l">Líneas</div>
+              <div className="l">{t.player.hud.lines}</div>
               <div className="v">{lines}</div>
             </div>
           )}
           <div className="hud-stat level">
-            <div className="l">Nivel</div>
+            <div className="l">{t.player.hud.level}</div>
             <div className="v">{String(level).padStart(2, "0")}</div>
           </div>
         </div>
@@ -189,7 +194,7 @@ export function GamePlayer({ game }: { game: Game }) {
             disabled={waiting}
             onClick={() => setPaused((p) => !p)}
           >
-            {paused ? "REANUDAR" : "PAUSA"}
+            {paused ? t.player.resume : t.player.pause}
           </button>
           <button
             type="button"
@@ -197,10 +202,10 @@ export function GamePlayer({ game }: { game: Game }) {
             disabled={waiting}
             onClick={() => setOver(true)}
           >
-            FIN
+            {t.player.end}
           </button>
           <Link href={`/games/${game.id}`} className="btn ghost">
-            SALIR
+            {t.player.exit}
           </Link>
         </div>
       </div>
@@ -226,12 +231,12 @@ export function GamePlayer({ game }: { game: Game }) {
           data-theme={theme}
           data-skin={real?.extras || hasAstSkins || hasBbSkins || hasSerpSkins ? skin : undefined}
         >
-          {real && !started ? (
+          {real && texts && !started ? (
             <GameStart
-              title={real.title}
-              controls={real.controls}
-              prompt={real.startPrompt}
-              credit={real.credit}
+              title={texts.title}
+              controls={texts.controls}
+              prompt={texts.startPrompt}
+              credit={texts.credit}
               onStart={() => setStarted(true)}
             />
           ) : real ? (
@@ -241,7 +246,7 @@ export function GamePlayer({ game }: { game: Game }) {
               paused={paused || over}
               theme={theme}
               skin={skin}
-              options={{ startLevel: Number(startLevel), challenge }}
+              options={{ startLevel: Number(startLevel), challenge, lang }}
               onStats={setStats}
               onGameOver={(_, result) => {
                 setOutcome(result);
@@ -264,7 +269,7 @@ export function GamePlayer({ game }: { game: Game }) {
             >
               <div className="pause-menu">
                 <div className="pixel neon-yellow" style={{ fontSize: 22 }}>
-                  EN PAUSA
+                  {t.player.paused}
                 </div>
                 {!real?.extras ? (
                   <div
@@ -276,14 +281,12 @@ export function GamePlayer({ game }: { game: Game }) {
                       letterSpacing: "0.16em",
                     }}
                   >
-                    {real
-                      ? "PULSA P, ESC O REANUDAR"
-                      : "PULSA REANUDAR PARA CONTINUAR"}
+                    {real ? t.player.pauseHintReal : t.player.pauseHintSim}
                   </div>
-                ) : showControls ? (
+                ) : showControls && texts ? (
                   <>
                     <ul>
-                      {real.controls.map(({ keys, action }) => (
+                      {texts.controls.map(({ keys, action }) => (
                         <li key={action}>
                           <b>{keys.join(" ")}</b> {action}
                         </li>
@@ -294,7 +297,7 @@ export function GamePlayer({ game }: { game: Game }) {
                       className="btn"
                       onClick={() => setShowControls(false)}
                     >
-                      VOLVER
+                      {t.player.back}
                     </button>
                   </>
                 ) : (
@@ -304,21 +307,21 @@ export function GamePlayer({ game }: { game: Game }) {
                       className="btn"
                       onClick={() => setPaused(false)}
                     >
-                      REANUDAR
+                      {t.player.resume}
                     </button>
                     <button type="button" className="btn" onClick={restart}>
-                      REINICIAR
+                      {t.player.restart}
                     </button>
                     <button
                       type="button"
                       className="btn"
                       onClick={() => setShowControls(true)}
                     >
-                      VER CONTROLES
+                      {t.player.viewControls}
                     </button>
                     {!challenge && (
                       <label>
-                        Nivel inicial (próxima partida)
+                        {t.player.startLevel}
                         <select
                           value={startLevel}
                           onChange={(e) => {
@@ -339,9 +342,9 @@ export function GamePlayer({ game }: { game: Game }) {
           )}
         </div>
         <div className="crt-bottom">
-          <span className="led">SEÑAL OK</span>
-          <span>{game.title} · CRT-83 · 60 HZ</span>
-          <span>CARGA · 1MB</span>
+          <span className="led">{t.player.signalOk}</span>
+          <span>{texts?.title ?? game.title} · CRT-83 · 60 HZ</span>
+          <span>{t.player.load}</span>
         </div>
       </div>
       {over && (
@@ -350,22 +353,22 @@ export function GamePlayer({ game }: { game: Game }) {
             <h2>
               {outcome
                 ? outcome.won
-                  ? "¡VICTORIA!"
-                  : "DERROTA"
-                : "FIN DEL JUEGO"}
+                  ? t.player.victory
+                  : t.player.defeat
+                : t.player.gameOver}
             </h2>
-            <div className="final-label">PUNTUACIÓN FINAL</div>
+            <div className="final-label">{t.player.finalScore}</div>
             <div className="final">{fmt(score)}</div>
             {challenge ? (
               <div className="mono modal-note">
-                {outcome?.text ?? "DESAFÍO ABANDONADO"}
+                {outcome?.text ?? t.player.challengeAbandoned}
               </div>
             ) : !game.hasLeaderboard ? (
               <div className="mono modal-note">
-                ESTE JUEGO AÚN NO TIENE RANKING
+                {t.player.noLeaderboard}
               </div>
             ) : save === "saved" ? (
-              <div className="toast-saved">▸ PUNTUACIÓN GUARDADA_</div>
+              <div className="toast-saved">{t.player.saved}</div>
             ) : (
               <>
                 <div className="input-row">
@@ -375,8 +378,8 @@ export function GamePlayer({ game }: { game: Game }) {
                     onChange={(e) =>
                       setEditedName(e.target.value.toUpperCase().slice(0, 10))
                     }
-                    placeholder="TUS INICIALES"
-                    aria-label="Tu nombre"
+                    placeholder={t.player.namePlaceholder}
+                    aria-label={t.player.nameLabel}
                   />
                   <button
                     type="button"
@@ -384,20 +387,19 @@ export function GamePlayer({ game }: { game: Game }) {
                     disabled={save === "saving" || !name.trim()}
                     onClick={handleSave}
                   >
-                    {save === "saving" ? "GUARDANDO…" : "GUARDAR PUNTUACIÓN"}
+                    {save === "saving" ? t.player.saving : t.player.save}
                   </button>
                 </div>
                 {save === "error" && (
                   <div className="mono modal-note error" role="alert">
-                    No se guardó la puntuación. Revisa tu conexión y vuelve a
-                    pulsar Guardar.
+                    {t.player.saveError}
                   </div>
                 )}
               </>
             )}
             <div className="actions">
               <button type="button" className="btn" onClick={restart}>
-                JUGAR DE NUEVO
+                {t.player.playAgain}
               </button>
               {challenge && nextLevel !== undefined && (
                 <button
@@ -408,14 +410,14 @@ export function GamePlayer({ game }: { game: Game }) {
                     setChallenge({ id: challenge.id, level: nextLevel });
                   }}
                 >
-                  SIGUIENTE NIVEL
+                  {t.player.nextLevel}
                 </button>
               )}
               <Link href={`/games/${game.id}`} className="btn ghost">
-                VER JUEGO
+                {t.player.viewGame}
               </Link>
               <Link href="/games" className="btn magenta">
-                VOLVER AL VAULT
+                {t.player.backToVault}
               </Link>
             </div>
           </div>

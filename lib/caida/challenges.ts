@@ -1,4 +1,6 @@
 // Modo Desafío: catálogo de desafíos y sus estadísticas (lógica pura, sin DOM).
+// Los textos (nombre, descripción, niveles, progreso) están en el diccionario, por id.
+import type { Messages } from "@/lib/i18n/dictionary";
 export const GARBAGE = 14;   // índice de color de las líneas de basura (debe ser ≤ MAX_CELL)
 export const fmtTime = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -9,8 +11,8 @@ const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const lineGoal = (st: ChallengeState, lvl: ChallengeLevel) => st.lines >= lvl.target!;
 const countLines = (st: ChallengeState, ev: LockEvent) => { st.lines += ev.cleared; };
 export type ChallengeState = Record<string, number>;
+export type Tx = Messages["caida"]["challenges"];
 export interface ChallengeLevel {
-  label: string;
   target?: number;
   timeMs?: number;
   garbageMs?: number;
@@ -34,46 +36,42 @@ export interface ChallengeResult {
 }
 export interface Challenge {
   id: string;
-  name: string;
   icon: string;
-  desc: string;
   levels: ChallengeLevel[];
   setup?: (lvl: ChallengeLevel, api: ChallengeApi) => ChallengeState;
   onTick?: (st: ChallengeState, dt: number, lvl: ChallengeLevel, api: ChallengeApi) => void;
   onLock?: (st: ChallengeState, ev: LockEvent, lvl: ChallengeLevel, api: ChallengeApi) => void;
   status: (st: ChallengeState, lvl: ChallengeLevel) => "playing" | "win" | "lose";
-  progress: (st: ChallengeState, lvl: ChallengeLevel) => { text: string; ratio: number; timer?: string };
+  progress: (st: ChallengeState, lvl: ChallengeLevel, tx: Tx) => { text: string; ratio: number; timer?: string };
   rotateDir?: (st: ChallengeState, lvl: ChallengeLevel) => 1 | -1;
   hideLocked?: (st: ChallengeState, lvl: ChallengeLevel) => boolean;
-  badge?: (st: ChallengeState, lvl: ChallengeLevel) => string;
-  result?: (st: ChallengeState, lvl: ChallengeLevel) => ChallengeResult;
+  badge?: (st: ChallengeState, lvl: ChallengeLevel, tx: Tx) => string;
+  result?: (st: ChallengeState, lvl: ChallengeLevel, tx: Tx) => ChallengeResult;
 }
 export const CHALLENGES: Challenge[] = [
   {
-    id: 'timeattack', name: 'Contrarreloj', icon: '⏱️',
-    desc: 'Elimina las líneas antes de que se acabe el tiempo.',
+    id: 'timeattack', icon: '⏱️',
     levels: [
-      { label: '40 líneas · 2:00', target: 40, timeMs: 120000 },
-      { label: '40 líneas · 1:30', target: 40, timeMs: 90000 },
-      { label: '50 líneas · 1:30', target: 50, timeMs: 90000 },
+      { target: 40, timeMs: 120000 },
+      { target: 40, timeMs: 90000 },
+      { target: 50, timeMs: 90000 },
     ],
     setup: lvl => ({ lines: 0, left: lvl.timeMs!, elapsed: 0 }),
     onTick(st, dt) { st.left -= dt; st.elapsed += dt; },
     onLock: countLines,
     status: (st, lvl) => lineGoal(st, lvl) ? 'win' : st.left <= 0 ? 'lose' : 'playing',
-    progress: (st, lvl) => ({
-      text: `${Math.min(st.lines, lvl.target!)} / ${lvl.target!} líneas`,
+    progress: (st, lvl, tx) => ({
+      text: tx.timeattack.progress(Math.min(st.lines, lvl.target!), lvl.target!),
       ratio: clamp01(st.lines / lvl.target!), timer: fmtTime(st.left),
     }),
-    result: st => ({ value: -st.elapsed, text: `Tiempo: ${fmtTime(st.elapsed)}` }),
+    result: (st, lvl, tx) => ({ value: -st.elapsed, text: tx.timeattack.result(fmtTime(st.elapsed)) }),
   },
   {
-    id: 'survival', name: 'Supervivencia', icon: '🧱',
-    desc: 'Cada pocos segundos sube una línea de basura. Aguanta el mayor tiempo posible.',
+    id: 'survival', icon: '🧱',
     levels: [
-      { label: 'Basura cada 10 s · aguanta 2:00', garbageMs: 10000, surviveMs: 120000 },
-      { label: 'Basura cada 8 s · aguanta 2:30', garbageMs: 8000, surviveMs: 150000 },
-      { label: 'Basura cada 6 s · aguanta 3:00', garbageMs: 6000, surviveMs: 180000 },
+      { garbageMs: 10000, surviveMs: 120000 },
+      { garbageMs: 8000, surviveMs: 150000 },
+      { garbageMs: 6000, surviveMs: 180000 },
     ],
     setup: () => ({ t: 0, acc: 0, lost: 0, lines: 0 }),
     onTick(st, dt, lvl, api) {
@@ -86,26 +84,25 @@ export const CHALLENGES: Challenge[] = [
     },
     onLock: countLines,
     status: (st, lvl) => st.lost ? 'lose' : st.t >= lvl.surviveMs! ? 'win' : 'playing',
-    progress: (st, lvl) => ({
-      text: `Sobrevives ${fmtTime(st.t)} / ${fmtTime(lvl.surviveMs!)} · próxima basura ${Math.ceil((lvl.garbageMs! - st.acc) / 1000)} s`,
+    progress: (st, lvl, tx) => ({
+      text: tx.survival.progress(fmtTime(st.t), fmtTime(lvl.surviveMs!), Math.ceil((lvl.garbageMs! - st.acc) / 1000)),
       ratio: clamp01(st.t / lvl.surviveMs!), timer: fmtTime(lvl.surviveMs! - st.t),
     }),
-    result: st => ({ value: st.t, text: `Sobreviviste: ${fmtTime(st.t)}` }),
+    result: (st, lvl, tx) => ({ value: st.t, text: tx.survival.result(fmtTime(st.t)) }),
     // la derrota normal (tablero lleno) también cuenta; game.js llama a result() en ambos casos
   },
   {
-    id: 'preset', name: 'Tablero preconfigurado', icon: '🧩',
-    desc: 'Empiezas con bloques fijos. Elimina todos para superar el escenario.',
+    id: 'preset', icon: '🧩',
     levels: [
-      { label: 'Escenario 1 · Pirámide', layout: [
+      { layout: [
         '..........', '..........', '..........', '..........', '..........', '..........',
         '..........', '..........', '..........', '..........', '..........', '..........',
         '..........', '..........', '....XX....', '...XXXX...', '..XXXXXX..', '.XXXXXXXX.', 'XXXXXXXXX.', 'XXXXXXXX.X'] },
-      { label: 'Escenario 2 · Columnas', layout: [
+      { layout: [
         '..........', '..........', '..........', '..........', '..........', '..........',
         '..........', '..........', '..........', '..........', '..........', '..........',
         'X..X..X..X', 'X..X..X..X', 'XX.XX.XX.X', 'XX.XX.XX.X', 'XXXXX.XXXX', 'XXXXX.XXXX', 'X.XXXXXXXX', 'XXXX.XXXXX'] },
-      { label: 'Escenario 3 · Tablero de ajedrez', layout: [
+      { layout: [
         '..........', '..........', '..........', '..........', '..........', '..........',
         '..........', '..........', '..........', '..........', '..........', '..........',
         '.X.X.X.X.X', 'X.X.X.X.X.', '.X.X.X.X.X', 'X.X.X.X.X.', 'XXXXX.XXXX', 'XXXX.XXXXX', 'XXXXXX.XXX', 'XXX.XXXXXX'] },
@@ -117,47 +114,45 @@ export const CHALLENGES: Challenge[] = [
     // `left` = bloques del escenario (color GARBAGE) que siguen en el tablero; las piezas del jugador usan otros colores
     onLock(st, ev, lvl, api) { st.lines += ev.cleared; st.left = api.countBoard(ev.board); },
     status: st => st.left === 0 ? 'win' : 'playing',
-    progress: st => ({
-      text: `${st.left} bloques restantes`, ratio: clamp01(1 - st.left / st.initial),
+    progress: (st, lvl, tx) => ({
+      text: tx.preset.progress(st.left), ratio: clamp01(1 - st.left / st.initial),
     }),
-    result: st => ({ value: -st.lines, text: `Líneas: ${st.lines}` }),
+    result: (st, lvl, tx) => ({ value: -st.lines, text: tx.preset.result(st.lines) }),
   },
   {
-    id: 'invisible', name: 'Piezas invisibles', icon: '👻',
-    desc: 'Las piezas desaparecen al tocar el suelo. Memoriza el tablero.',
+    id: 'invisible', icon: '👻',
     levels: [
-      { label: 'Elimina 10 líneas', target: 10 },
-      { label: 'Elimina 15 líneas', target: 15 },
-      { label: 'Elimina 20 líneas', target: 20 },
+      { target: 10 },
+      { target: 15 },
+      { target: 20 },
     ],
     setup: () => ({ lines: 0, locks: 0 }),
     onLock(st, ev) { st.lines += ev.cleared; st.locks++; },
     hideLocked: () => true,
-    badge: () => '👻 PIEZAS INVISIBLES · guíate por la sombra y las líneas',
+    badge: (st, lvl, tx) => tx.invisible.badge,
     status: (st, lvl) => lineGoal(st, lvl) ? 'win' : 'playing',
-    progress: (st, lvl) => ({
-      text: `${Math.min(st.lines, lvl.target!)} / ${lvl.target!} líneas · ${st.locks} piezas`,
+    progress: (st, lvl, tx) => ({
+      text: tx.invisible.progress(Math.min(st.lines, lvl.target!), lvl.target!, st.locks),
       ratio: clamp01(st.lines / lvl.target!),
     }),
-    result: st => ({ value: -st.locks, text: `Piezas usadas: ${st.locks}` }),
+    result: (st, lvl, tx) => ({ value: -st.locks, text: tx.invisible.result(st.locks) }),
   },
   {
-    id: 'reverse', name: 'Rotación inversa', icon: '🔄',
-    desc: 'En niveles avanzados el sentido de giro se invierte.',
+    id: 'reverse', icon: '🔄',
     levels: [
-      { label: 'Nivel 1 · giro normal · 10 líneas', target: 10, reverse: false },
-      { label: 'Nivel 2 · giro invertido · 10 líneas', target: 10, reverse: true },
-      { label: 'Nivel 3 · giro invertido · 20 líneas', target: 20, reverse: true },
+      { target: 10, reverse: false },
+      { target: 10, reverse: true },
+      { target: 20, reverse: true },
     ],
     setup: () => ({ lines: 0, locks: 0 }),
     onLock(st, ev) { st.lines += ev.cleared; st.locks++; },
     rotateDir: (st, lvl) => lvl.reverse ? -1 : 1,
-    badge: (st, lvl) => lvl.reverse ? '↺ ROTACIÓN INVERSA · ↑ gira en sentido antihorario' : '↻ Giro normal (↑ horario)',
+    badge: (st, lvl, tx) => lvl.reverse ? tx.reverse.badgeReverse : tx.reverse.badgeNormal,
     status: (st, lvl) => lineGoal(st, lvl) ? 'win' : 'playing',
-    progress: (st, lvl) => ({
-      text: `${Math.min(st.lines, lvl.target!)} / ${lvl.target!} líneas`, ratio: clamp01(st.lines / lvl.target!),
+    progress: (st, lvl, tx) => ({
+      text: tx.reverse.progress(Math.min(st.lines, lvl.target!), lvl.target!), ratio: clamp01(st.lines / lvl.target!),
     }),
-    result: st => ({ value: -st.locks, text: `Piezas usadas: ${st.locks}` }),
+    result: (st, lvl, tx) => ({ value: -st.locks, text: tx.reverse.result(st.locks) }),
   },
 ];
 // ---- Estadísticas del modo desafío (independientes del ranking) ----

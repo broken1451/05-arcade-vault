@@ -1,5 +1,5 @@
 // Catálogo y lógica pura de power-ups (sin DOM). Se carga antes de game.js.
-// Para añadir un power-up nuevo basta con agregar una entrada a POWERUPS.
+// Para añadir un power-up nuevo basta con agregar una entrada a POWERUPS y su texto (name, hint) al diccionario.
 export const WILD = 8; // índice de bloque comodín (solo visual)
 export const MAX_CELL = 14; // mayor índice válido en el tablero (piezas especiales 9–13, 14 = basura/bloque fijo del Modo Desafío); debe coincidir con las paletas `colors` de skins.js
 export const POWERUP_CONFIG = {
@@ -25,18 +25,15 @@ export interface PowerUpResult {
 }
 export interface PowerUp {
   id: string;
-  name: string;
   icon: string;
   color: string;
   weight: number;
   target: "cell" | "line" | "color" | null;
-  hint?: string;
   apply: (board: number[][], target: Target) => PowerUpResult;
 }
 export const POWERUPS: Record<string, PowerUp> = {
   bomb: {
-    id: 'bomb', name: 'Bomba', icon: '💣', color: '#ff7043', weight: 3, target: 'cell',
-    hint: 'Elige el centro del área 3×3',
+    id: 'bomb', icon: '💣', color: '#ff7043', weight: 3, target: 'cell',
     apply(board, { r = 0, c = 0 }) {
       const cells: PowerUpResult["cells"] = [];
       for (let y = r - 1; y <= r + 1; y++)
@@ -49,8 +46,7 @@ export const POWERUPS: Record<string, PowerUp> = {
     },
   },
   lightning: {
-    id: 'lightning', name: 'Rayo', icon: '⚡', color: '#ffee58', weight: 3, target: 'line',
-    hint: 'Elige fila o columna (R para alternar)',
+    id: 'lightning', icon: '⚡', color: '#ffee58', weight: 3, target: 'line',
     apply(board, { axis, index = 0 }) {
       const cells: PowerUpResult["cells"] = [];
       if (axis === 'row') {
@@ -68,8 +64,7 @@ export const POWERUPS: Record<string, PowerUp> = {
     },
   },
   tint: {
-    id: 'tint', name: 'Tinte', icon: '🎨', color: '#ab47bc', weight: 2, target: 'color',
-    hint: 'Elige un bloque: todo su color pasa a comodín',
+    id: 'tint', icon: '🎨', color: '#ab47bc', weight: 2, target: 'color',
     apply(board, { color }) {
       const cells: PowerUpResult["cells"] = [];
       for (let r = 0; r < board.length; r++)
@@ -79,7 +74,7 @@ export const POWERUPS: Record<string, PowerUp> = {
     },
   },
   gravity: {
-    id: 'gravity', name: 'Gravedad', icon: '⏬', color: '#26a69a', weight: 2, target: null,
+    id: 'gravity', icon: '⏬', color: '#26a69a', weight: 2, target: null,
     apply(board) {
       const rows = board.length, cols = board[0].length;
       const cells: PowerUpResult["cells"] = [];
@@ -95,7 +90,7 @@ export const POWERUPS: Record<string, PowerUp> = {
     },
   },
   freeze: {
-    id: 'freeze', name: 'Congelar', icon: '❄️', color: '#4fc3f7', weight: 2, target: null,
+    id: 'freeze', icon: '❄️', color: '#4fc3f7', weight: 2, target: null,
     apply(board) {
       return { board, cells: [], durationMs: POWERUP_CONFIG.freezeMs };
     },

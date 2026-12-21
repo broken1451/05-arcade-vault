@@ -20,7 +20,6 @@ export interface Art {
 }
 export interface Skin {
   id: SkinId;
-  name: string;
   background: string;
   drawGrid: (art: Art) => void;
   drawFruit: (art: Art, cx: number, cy: number, type: number) => void;
@@ -89,7 +88,6 @@ const RETRO = {
 export const SKINS: Record<SkinId, Skin> = {
   classic: {
     id: "classic",
-    name: "Clásico",
     background: "#000",
     drawGrid(art) {
       lineGrid(art, art.palette.green, 0.12);
@@ -122,7 +120,6 @@ export const SKINS: Record<SkinId, Skin> = {
   },
   neon: {
     id: "neon",
-    name: "Neón",
     background: "#05060f",
     drawGrid(art) {
       lineGrid(art, "#7c3aed", 0.18);
@@ -177,7 +174,6 @@ export const SKINS: Record<SkinId, Skin> = {
   },
   retro: {
     id: "retro",
-    name: "Retro",
     background: RETRO.bg,
     drawGrid({ ctx, cell, cols, rows }) {
       // Tablero de ajedrez plano en dos tonos, sin líneas

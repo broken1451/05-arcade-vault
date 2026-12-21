@@ -10,6 +10,7 @@ import { abilityRect, BLOCK, BOARD_X, ENERGY_RECT, H, inside, readPalette, rende
 import { createScoreState, detectTSpin, SCORING_CONFIG, scoreClearOnly, scoreDrop, scoreLock, type ScoreEvent, type ScoreState } from "@/lib/caida/scoring";
 import { COLS, ROWS, type Effect, type Piece, type View } from "@/lib/caida/types";
 import type { EngineCallbacks, GameEngine, GameOptions, GameStats } from "@/lib/engine";
+import { DEFAULT_LANG, formatNumber, MESSAGES } from "@/lib/i18n/dictionary";
 const MAX_DT = 50; // ms
 const MAX_SCORE = 1_000_000;
 const KICKS = [0, -1, 1, -2, 2];
@@ -69,11 +70,17 @@ export function createCaida(
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Canvas 2D no disponible");
   const ctx: CanvasRenderingContext2D = context;
+  // El idioma se lee una sola vez, al crear el motor.
+  const lang = options.lang ?? DEFAULT_LANG;
+  const messages = MESSAGES[lang];
+  const m = messages.caida;
+  const powerupText = (id: string) => m.powerups[id as keyof typeof m.powerups];
   let palette = readPalette(canvas);
   let scale = 1;
   const chDef = CHALLENGES.find((c) => c.id === options.challenge?.id);
   const chIndex = options.challenge?.level ?? 0;
   const chLevel = chDef?.levels[chIndex];
+  const chText = chDef ? m.challenges[chDef.id as keyof typeof m.challenges] : undefined;
   const startLevel = chDef ? 1 : (options.startLevel ?? 1);
   // ── Estado ─────────────────────────────────────────────────────────────────
   let board: number[][] = [];
@@ -149,9 +156,9 @@ export function createCaida(
     abilityMenu = false;
     aim = null;
     if (chDef && chLevel) {
-      const res = chDef.result?.(chState, chLevel);
+      const res = chDef.result?.(chState, chLevel, m.challenges);
       recordAttempt(chDef.id, chIndex, won, res);
-      outcome = { won, text: [`${chDef.name} · ${chLevel.label}`, res?.text].filter(Boolean).join(" — ") };
+      outcome = { won, text: [`${chText!.name} · ${chText!.levels[chIndex]}`, res?.text].filter(Boolean).join(" — ") };
     }
     playSound(won ? "perfect" : "gameover");
   }
@@ -172,10 +179,10 @@ export function createCaida(
   // ── Power-ups ──────────────────────────────────────────────────────────────
   function grant(def: PowerUp) {
     if (chDef) return;
-    if (inventory.length >= POWERUP_CONFIG.maxInventory) return notify("INVENTARIO LLENO");
+    if (inventory.length >= POWERUP_CONFIG.maxInventory) return notify(m.notices.inventoryFull);
     inventory.push(def);
     playSound("powerup");
-    notify(`${def.name.toUpperCase()} OBTENIDO`);
+    notify(m.notices.obtained(powerupText(def.id).name));
   }
   // Quita las líneas completas y da energía, pieza premio y power-ups. Los puntos van aparte.
   function clearLines() {
@@ -188,11 +195,11 @@ export function createCaida(
     level = startLevel + Math.floor(lines / 10);
     if (!chDef && addEnergy(abil, cleared) && abil.energy >= ABILITY_CONFIG.maxEnergy) {
       playSound("energyFull");
-      notify("ENERGÍA AL MÁXIMO (Q)");
+      notify(m.notices.energyFull);
     }
     if (cleared === 4) {
       next = makePiece(12);
-      notify("¡TETRIS! PIEZA 1×1");
+      notify(m.notices.tetris1x1);
     }
     const milestones = Math.floor(lines / POWERUP_CONFIG.everyLines) - Math.floor(before / POWERUP_CONFIG.everyLines);
     for (let i = 0; i < milestones; i++) if (Math.random() < POWERUP_CONFIG.spawnChance) grant(rollPowerUp());
@@ -209,10 +216,10 @@ export function createCaida(
     }
     let row = 0;
     floatText(ev.title, palette.ink, row++, 18);
-    if (ev.b2bApplied) floatText("BACK-TO-BACK", palette.colors[2], row++);
-    if (ev.multiplier >= 2) floatText(`COMBO x${ev.multiplier}`, palette.accent, row++);
-    if (ev.perfect) floatText("PERFECT CLEAR!", palette.colors[2], row++, 18);
-    floatText(`+${ev.points.toLocaleString("es-ES")}`, palette.colors[4], row);
+    if (ev.b2bApplied) floatText(m.canvas.backToBack, palette.colors[2], row++);
+    if (ev.multiplier >= 2) floatText(m.canvas.combo(ev.multiplier), palette.accent, row++);
+    if (ev.perfect) floatText(m.canvas.perfectClear, palette.colors[2], row++, 18);
+    floatText(`+${formatNumber(ev.points, messages.numberLocale)}`, palette.colors[4], row);
     playSound(`clear${Math.min(ev.cleared, 4)}`);
     if (ev.multiplier >= 2) playSound("combo", 1 + 0.08 * (ev.multiplier - 2));
     if (ev.tspin !== "none") {
@@ -297,14 +304,14 @@ export function createCaida(
   }
   function hold() {
     if (chDef || aim) return;
-    if (abil.holdUsed) return notify("RESERVA YA USADA CON ESTA PIEZA");
+    if (abil.holdUsed) return notify(m.notices.holdUsed);
     const type = current.type;
     if (abil.held === null) {
       abil.held = type;
       spawn();
     } else {
       const piece = makePiece(abil.held);
-      if (collides(piece.shape, piece.x, piece.y)) return notify("NO HAY ESPACIO");
+      if (collides(piece.shape, piece.x, piece.y)) return notify(m.notices.noSpace);
       abil.held = type;
       current = piece;
       lastWasRotation = false;
@@ -327,15 +334,15 @@ export function createCaida(
   function applyPowerUp(slot: number, target: Target) {
     const def = inventory[slot];
     const res = applySafely(board, def, target);
-    if (!res) return notify("NO SE PUDO APLICAR");
-    if (!res.cells.length && !res.durationMs) return notify(`${def.name.toUpperCase()}: SIN EFECTO`);
+    if (!res) return notify(m.notices.cannotApply);
+    if (!res.cells.length && !res.durationMs) return notify(m.notices.noEffect(powerupText(def.id).name));
     const count = (b: number[][]) => b.reduce((n, row) => n + row.filter(Boolean).length, 0);
     const destroyed = count(board) - count(res.board);
     board = res.board;
     inventory.splice(slot, 1);
     if (destroyed > 0) addScore(destroyed * POWERUP_CONFIG.scorePerCell);
     if (res.durationMs) freeze = res.durationMs;
-    notify(`¡${def.name.toUpperCase()}!`);
+    notify(m.notices.used(powerupText(def.id).name));
     if (def.id === "bomb") {
       effects.push({ kind: "ring", x: (target.c! + 0.5) * BLOCK, y: (target.r! + 0.5) * BLOCK, size: BLOCK * 2.2, color: def.color, t: 0, dur: 450 });
       shake = 300;
@@ -360,7 +367,7 @@ export function createCaida(
   function confirmAim() {
     if (!aim) return;
     const { slot, def, r, c, axis } = aim;
-    if (def.target === "color" && !(board[r][c] >= 1 && board[r][c] <= 7)) return notify("ELIGE UN BLOQUE DE COLOR");
+    if (def.target === "color" && !(board[r][c] >= 1 && board[r][c] <= 7)) return notify(m.notices.pickColor);
     aim = null;
     applyPowerUp(slot, def.target === "cell" ? { r, c } : def.target === "line" ? { axis, index: axis === "row" ? r : c } : { color: board[r][c] });
   }
@@ -390,7 +397,7 @@ export function createCaida(
         lastWasRotation = false;
         return true;
       }
-      notify("NO HAY ESPACIO PARA INTERCAMBIAR");
+      notify(m.notices.noSpaceSwap);
       return false;
     },
     undo() {
@@ -412,7 +419,7 @@ export function createCaida(
   };
   function selectAbility(id: AbilityId) {
     const def = ABILITY_BY_ID[id];
-    const why = canActivate(abil, id, { aiming: aim !== null, gameOver });
+    const why = canActivate(abil, id, { aiming: aim !== null, gameOver }, m);
     if (why) {
       notify(why.toUpperCase());
       playSound("lock");
@@ -420,14 +427,14 @@ export function createCaida(
     }
     if (!abilities[id]()) return;
     spendAbility(abil, id);
-    notify(def.name.toUpperCase());
+    notify(m.abilities[id].name.toUpperCase());
     effects.push({ kind: "frame", color: def.color, t: 0, dur: 600 });
     playSound("ability");
     closeAbilityMenu();
   }
   function openAbilityMenu() {
     if (chDef) return;
-    if (aim) return notify("TERMINA DE APUNTAR");
+    if (aim) return notify(m.notices.finishAiming);
     abilityMenu = true;
   }
   function closeAbilityMenu() {
@@ -528,12 +535,12 @@ export function createCaida(
   }
   // ── Bucle ──────────────────────────────────────────────────────────────────
   function view(): View {
-    const progress = chDef && chLevel ? chDef.progress(chState, chLevel) : null;
+    const progress = chDef && chLevel ? chDef.progress(chState, chLevel, m.challenges) : null;
     return {
       board, current, next, gameOver, lockFlash, shake, freeze, effects, toasts, abilityMenu, inventory,
       ghostY: gameOver ? current.y : ghostY(),
       hideLocked: Boolean(chDef && chLevel && chDef.hideLocked?.(chState, chLevel)),
-      aim: aim && { r: aim.r, c: aim.c, color: aim.def.color, hint: `${aim.def.hint} · Esc cancela`, cells: aimCells() },
+      aim: aim && { r: aim.r, c: aim.c, color: aim.def.color, hint: m.canvas.aimCancel(powerupText(aim.def.id).hint ?? ""), cells: aimCells() },
       aimSlot: aim?.slot ?? null,
       energy: abil.energy,
       timers: abil.timers,
@@ -543,13 +550,18 @@ export function createCaida(
       combo: Math.max(1, Math.min(scoreState.chain, SCORING_CONFIG.comboCap)),
       b2b: scoreState.b2b,
       challenge: progress && chDef && chLevel
-        ? { ...progress, name: chDef.name, level: `Nivel ${chIndex + 1}: ${chLevel.label}`, badge: chDef.badge?.(chState, chLevel) }
+        ? {
+          ...progress,
+          name: chText!.name,
+          level: m.canvas.level(chIndex + 1, chText!.levels[chIndex]),
+          badge: chDef.badge?.(chState, chLevel, m.challenges),
+        }
         : null,
     };
   }
   function draw() {
     scale = Math.min(canvas.width / W, canvas.height / H);
-    render(ctx, palette, view(), scale);
+    render(ctx, palette, view(), scale, m);
   }
   function emitStats() {
     if (sentStats?.score === score && sentStats.lines === lines && sentStats.level === level) return;

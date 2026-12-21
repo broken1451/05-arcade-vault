@@ -11,7 +11,6 @@ export interface Palette {
 }
 export interface Skin {
   id: SkinId;
-  name: string;
   background: string;
   colors: Palette;
   glow: number; // multiplicador del shadowBlur; 0 = sin brillo
@@ -22,7 +21,6 @@ export const SKINS: Record<SkinId, Skin> = {
   // Vectorial blanco sobre negro, como el arcade original
   classic: {
     id: "classic",
-    name: "Clásico",
     background: "#000",
     colors: {
       ship: "#fff",
@@ -39,7 +37,6 @@ export const SKINS: Record<SkinId, Skin> = {
   // Colores del tema de la app con brillo
   neon: {
     id: "neon",
-    name: "Neón",
     background: "#05060f",
     colors: {
       ship: "--cyan",
@@ -56,7 +53,6 @@ export const SKINS: Record<SkinId, Skin> = {
   // Paleta limitada de 8 bits, formas planas
   retro: {
     id: "retro",
-    name: "Retro",
     background: "#1a1c2c",
     colors: {
       ship: "#41a6f6",

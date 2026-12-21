@@ -5,6 +5,7 @@ import {
   LEVELS,
   type BlockColor,
 } from "@/lib/bloque-buster/levels";
+import { resolveSkin, type Art, type Rect } from "@/lib/bloque-buster/skins";
 import { getSound, toggleMute } from "@/lib/caida/audio";
 import type { EngineCallbacks, GameEngine, GameStats } from "@/lib/engine";
 // Mundo lógico
@@ -29,26 +30,6 @@ const POINTS_PER_BLOCK = 10; // por el número de nivel
 const LIFE_BONUS = 1000;
 const ASSETS = "/games/bloque-buster";
 const GAME_KEYS = new Set(["ArrowLeft", "ArrowRight", "Space", "KeyM"]);
-// Recortes del spritesheet: [sx, sy, sw, sh], según assets/spritesheet.js.
-type Rect = readonly [number, number, number, number];
-const PADDLE_SPRITE: Rect = [32, 112, 162, 14];
-const BALL_SPRITE: Rect = [32, 32, 16, 16];
-const BLOCK_SPRITE_Y: Record<BlockColor, number> = {
-  gray: 288,
-  red: 176,
-  yellow: 240,
-  cyan: 192,
-  magenta: 224,
-  hotpink: 256,
-  green: 208,
-};
-// Fila de los 4 fotogramas de explosión; los grises usan los rojos.
-const EXPLOSION_Y: Record<BlockColor, number> = {
-  ...BLOCK_SPRITE_Y,
-  gray: 176,
-};
-const EXPLOSION_X = 256;
-const EXPLOSION_FRAMES = 4;
 const EXPLOSION_DURATION = 0.15;
 interface Block {
   x: number;
@@ -72,6 +53,10 @@ export function createBloqueBuster(
   sheet.onerror = () => console.error("No se pudo cargar el spritesheet");
   sheet.src = `${ASSETS}/spritesheet.png`;
   const sheetReady = () => sheet.complete && sheet.naturalWidth > 0;
+  // El skin activo viene del `data-skin` de la pantalla que contiene el canvas.
+  const readSkin = () =>
+    resolveSkin(canvas.closest<HTMLElement>("[data-skin]")?.dataset.skin);
+  let skin = readSkin();
   const bounceSound = new Audio(`${ASSETS}/ball-bounce.mp3`);
   const breakSound = new Audio(`${ASSETS}/break-sound.mp3`);
   function play(sound: HTMLAudioElement) {
@@ -280,36 +265,21 @@ export function createBloqueBuster(
   function draw() {
     const view = viewport();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = "#000";
+    ctx.fillStyle = skin.background;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     if (!sheetReady()) return;
     ctx.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
     ctx.imageSmoothingEnabled = false; // se pierde al redimensionar
+    const art: Art = { ctx, sprite, glow: view.scale };
     for (const b of blocks) {
-      if (b.alive)
-        sprite(
-          [32, BLOCK_SPRITE_Y[b.color], 32, 16],
-          b.x,
-          b.y,
-          BLOCK_W,
-          BLOCK_H,
-        );
+      if (b.alive) skin.drawBlock(art, b.x, b.y, BLOCK_W, BLOCK_H, b.color);
     }
     for (const e of explosions) {
-      const i = Math.min(
-        Math.floor((e.age / EXPLOSION_DURATION) * EXPLOSION_FRAMES),
-        EXPLOSION_FRAMES - 1,
-      );
-      sprite(
-        [EXPLOSION_X + i * 32, EXPLOSION_Y[e.color], 32, 16],
-        e.x,
-        e.y,
-        BLOCK_W,
-        BLOCK_H,
-      );
+      const t = e.age / EXPLOSION_DURATION;
+      skin.drawExplosion(art, e.x, e.y, BLOCK_W, BLOCK_H, e.color, t);
     }
-    sprite(PADDLE_SPRITE, paddle.x, PADDLE_Y, PADDLE_W, PADDLE_H);
-    sprite(BALL_SPRITE, ball.x, ball.y, BALL_SIZE, BALL_SIZE);
+    skin.drawPaddle(art, paddle.x, PADDLE_Y, PADDLE_W, PADDLE_H);
+    skin.drawBall(art, ball.x, ball.y, BALL_SIZE);
   }
   // ── Entrada ─────────────────────────────────────────────────────────────────
   // Solo se atiende con la partida en marcha, para no afectar al resto de la app.
@@ -401,6 +371,9 @@ export function createBloqueBuster(
     resume() {
       paused = false;
       clearKeys();
+    },
+    refreshTheme() {
+      skin = readSkin();
     },
     destroy() {
       stopLoop();

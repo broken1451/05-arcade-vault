@@ -1,6 +1,7 @@
 // Motor de SERPENTINA (Snake), escrito desde cero según specs/10-juego-serpentina.md.
 // Nada toca `window` ni `document` hasta llamar a createSerpentina.
 import type { EngineCallbacks, GameEngine, GameStats } from "@/lib/engine";
+import { resolveSkin, type Art } from "@/lib/serpentina/skins";
 import { FRUIT_SPRITES } from "@/lib/serpentina/sprites";
 // Mundo lógico: tablero de 20 × 15 casillas de 32 px
 const COLS = 20;
@@ -61,6 +62,27 @@ export function createSerpentina(
   sheet.src = ASSET;
   const sheetOk = () => sheet.complete && sheet.naturalWidth > 0;
   const sheetSettled = () => sheetOk() || sheetFailed;
+  // El skin activo viene del `data-skin` de la pantalla que contiene el canvas.
+  const readSkin = () =>
+    resolveSkin(canvas.closest<HTMLElement>("[data-skin]")?.dataset.skin);
+  let skin = readSkin();
+  const drawSprite = (type: number, cx: number, cy: number) => {
+    if (!sheetOk()) return;
+    const s = FRUIT_SPRITES[type];
+    const k = Math.min(FRUIT_BOX / s.w, FRUIT_BOX / s.h);
+    const w = s.w * k;
+    const h = s.h * k;
+    ctx.drawImage(sheet, s.x, s.y, s.w, s.h, cx - w / 2, cy - h / 2, w, h);
+  };
+  const art: Art = {
+    ctx,
+    cell: CELL,
+    cols: COLS,
+    rows: ROWS,
+    palette: { green: GREEN, cyan: CYAN, magenta: MAGENTA },
+    glow: 1,
+    sprite: drawSprite,
+  };
   // ── Estado del juego ────────────────────────────────────────────────────────
   let snake: Cell[] = []; // snake[0] es la cabeza
   let dir: Dir = RIGHT;
@@ -177,85 +199,31 @@ export function createSerpentina(
       y: (canvas.height - H * scale) / 2,
     };
   }
-  function drawGrid() {
-    ctx.save();
-    ctx.globalAlpha = 0.12;
-    ctx.strokeStyle = GREEN;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let x = 0; x <= COLS; x++) {
-      ctx.moveTo(x * CELL, 0);
-      ctx.lineTo(x * CELL, H);
-    }
-    for (let y = 0; y <= ROWS; y++) {
-      ctx.moveTo(0, y * CELL);
-      ctx.lineTo(W, y * CELL);
-    }
-    ctx.stroke();
-    ctx.restore();
-  }
   function drawFruit() {
     if (!fruit) return;
     const cx = fruit.x * CELL + CELL / 2;
     const cy = fruit.y * CELL + CELL / 2;
-    if (sheetOk()) {
-      const s = FRUIT_SPRITES[fruit.type];
-      const k = Math.min(FRUIT_BOX / s.w, FRUIT_BOX / s.h);
-      const w = s.w * k;
-      const h = s.h * k;
-      ctx.drawImage(sheet, s.x, s.y, s.w, s.h, cx - w / 2, cy - h / 2, w, h);
-    } else if (sheetFailed) {
+    if (sheetFailed) {
       ctx.fillStyle = MAGENTA;
       ctx.beginPath();
       ctx.arc(cx, cy, FRUIT_BOX / 2 - 2, 0, Math.PI * 2);
       ctx.fill();
-    }
-  }
-  function drawSnake() {
-    const pad = 2;
-    ctx.save();
-    ctx.shadowColor = GREEN;
-    ctx.shadowBlur = 8;
-    ctx.fillStyle = GREEN;
-    for (let i = snake.length - 1; i >= 1; i--) {
-      const c = snake[i];
-      ctx.fillRect(
-        c.x * CELL + pad,
-        c.y * CELL + pad,
-        CELL - pad * 2,
-        CELL - pad * 2,
-      );
-    }
-    const head = snake[0];
-    ctx.shadowColor = CYAN;
-    ctx.fillStyle = CYAN;
-    ctx.fillRect(head.x * CELL + 1, head.y * CELL + 1, CELL - 2, CELL - 2);
-    ctx.restore();
-    // Dos ojos negros, orientados según la dirección.
-    const cx = head.x * CELL + CELL / 2;
-    const cy = head.y * CELL + CELL / 2;
-    const fwd = 6;
-    const side = 7;
-    ctx.fillStyle = "#000";
-    for (const s of [-1, 1]) {
-      const ex = cx + dir.x * fwd + -dir.y * side * s;
-      const ey = cy + dir.y * fwd + dir.x * side * s;
-      ctx.beginPath();
-      ctx.arc(ex, ey, 3, 0, Math.PI * 2);
-      ctx.fill();
+    } else {
+      skin.drawFruit(art, cx, cy, fruit.type);
     }
   }
   function draw() {
     const view = viewport();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = "#000";
+    ctx.fillStyle = skin.background;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     if (snake.length === 0) return;
+    art.glow = view.scale;
     ctx.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
     ctx.imageSmoothingEnabled = false; // se pierde al redimensionar
-    drawGrid();
+    skin.drawGrid(art);
     drawFruit();
-    drawSnake();
+    skin.drawSnake(art, snake, dir);
   }
   // ── Entrada ─────────────────────────────────────────────────────────────────
   // Solo se atiende con la partida en marcha, para no afectar al resto de la app.
@@ -323,6 +291,9 @@ export function createSerpentina(
     resume() {
       paused = false;
       queue = [];
+    },
+    refreshTheme() {
+      skin = readSkin();
     },
     destroy() {
       stopLoop();

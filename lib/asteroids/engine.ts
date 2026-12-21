@@ -1,5 +1,6 @@
 // Porte de references/started-games/02-asteroids/game.js.
 // Nada toca `window` ni `document` hasta llamar a createAsteroids.
+import { resolveSkin, type Palette } from "@/lib/asteroids/skins";
 import type { EngineCallbacks, GameEngine, GameStats } from "@/lib/engine";
 // Mundo lógico
 const W = 800;
@@ -36,19 +37,25 @@ export function createAsteroids(
   const ctx: CanvasRenderingContext2D = context;
   const styles = getComputedStyle(canvas);
   const cssVar = (name: string) => styles.getPropertyValue(name).trim();
-  const COLORS = {
-    ship: cssVar("--cyan"),
-    flame: cssVar("--yellow"),
-    asteroid: cssVar("--magenta"),
-    spark: cssVar("--yellow"), // balas y partículas
-    powerUp: cssVar("--green"),
-    background: "#000",
-  };
+  // El skin activo viene del `data-skin` de la pantalla que contiene el canvas.
+  const readSkin = () =>
+    resolveSkin(canvas.closest<HTMLElement>("[data-skin]")?.dataset.skin);
+  const resolveColor = (c: string) => (c.startsWith("--") ? cssVar(c) : c);
+  const resolvePalette = (colors: Palette): Palette => ({
+    ship: resolveColor(colors.ship),
+    flame: resolveColor(colors.flame),
+    asteroid: resolveColor(colors.asteroid),
+    spark: resolveColor(colors.spark),
+    powerUp: resolveColor(colors.powerUp),
+    powerUpText: resolveColor(colors.powerUpText),
+  });
+  let skin = readSkin();
+  let COLORS = resolvePalette(skin.colors);
   // Píxeles reales por unidad lógica; shadowBlur no sigue la transformación.
   let scale = 1;
   function glow(color: string, blur: number) {
     ctx.shadowColor = color;
-    ctx.shadowBlur = blur * scale;
+    ctx.shadowBlur = blur * skin.glow * scale;
   }
   // ── Input ───────────────────────────────────────────────────────────────────
   const keys: Record<string, boolean> = {};
@@ -110,9 +117,13 @@ export function createAsteroids(
       ctx.save();
       glow(COLORS.spark, 8);
       ctx.fillStyle = COLORS.spark;
-      ctx.beginPath();
-      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-      ctx.fill();
+      if (skin.flat) {
+        ctx.fillRect(this.x - 2.5, this.y - 2.5, 5, 5);
+      } else {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
   }
@@ -160,14 +171,16 @@ export function createAsteroids(
       ctx.rotate(this.rot);
       glow(COLORS.asteroid, 10);
       ctx.strokeStyle = COLORS.asteroid;
-      ctx.lineWidth = 1.5;
-      ctx.lineJoin = "round";
+      ctx.fillStyle = COLORS.asteroid;
+      ctx.lineWidth = skin.lineWidth;
+      ctx.lineJoin = skin.flat ? "miter" : "round";
       ctx.beginPath();
       ctx.moveTo(this.verts[0][0], this.verts[0][1]);
       for (let i = 1; i < this.verts.length; i++)
         ctx.lineTo(this.verts[i][0], this.verts[i][1]);
       ctx.closePath();
-      ctx.stroke();
+      if (skin.flat) ctx.fill();
+      else ctx.stroke();
       ctx.restore();
     }
   }
@@ -203,10 +216,12 @@ export function createAsteroids(
       ctx.save();
       ctx.rotate(Math.PI / 4);
       ctx.strokeStyle = COLORS.powerUp;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(-r, -r, r * 2, r * 2);
-      ctx.restore();
       ctx.fillStyle = COLORS.powerUp;
+      ctx.lineWidth = 2;
+      if (skin.flat) ctx.fillRect(-r, -r, r * 2, r * 2);
+      else ctx.strokeRect(-r, -r, r * 2, r * 2);
+      ctx.restore();
+      ctx.fillStyle = skin.flat ? COLORS.powerUpText : COLORS.powerUp;
       ctx.font = "bold 12px monospace";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -277,8 +292,9 @@ export function createAsteroids(
       ctx.rotate(this.angle);
       glow(COLORS.ship, 10);
       ctx.strokeStyle = COLORS.ship;
-      ctx.lineWidth = 1.5;
-      ctx.lineJoin = "round";
+      ctx.fillStyle = COLORS.ship;
+      ctx.lineWidth = skin.lineWidth;
+      ctx.lineJoin = skin.flat ? "miter" : "round";
       // Silueta clásica: triángulo con muesca trasera
       ctx.beginPath();
       ctx.moveTo(20, 0); // nariz
@@ -286,15 +302,18 @@ export function createAsteroids(
       ctx.lineTo(-7, 0); // muesca trasera
       ctx.lineTo(-12, 9); // ala derecha
       ctx.closePath();
-      ctx.stroke();
+      if (skin.flat) ctx.fill();
+      else ctx.stroke();
       if (this.flame > 0) {
         glow(COLORS.flame, 10);
         ctx.strokeStyle = COLORS.flame;
+        ctx.fillStyle = COLORS.flame;
         ctx.beginPath();
         ctx.moveTo(-8, -4);
         ctx.lineTo(-8 - this.flame, 0);
         ctx.lineTo(-8, 4);
-        ctx.stroke();
+        if (skin.flat) ctx.fill();
+        else ctx.stroke();
       }
       ctx.restore();
     }
@@ -325,10 +344,15 @@ export function createAsteroids(
       ctx.globalAlpha = Math.max(0, this.ttl / this.life);
       ctx.strokeStyle = COLORS.spark;
       ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(this.x, this.y);
-      ctx.lineTo(this.x - this.vx * 0.05, this.y - this.vy * 0.05);
-      ctx.stroke();
+      if (skin.flat) {
+        ctx.fillStyle = COLORS.spark;
+        ctx.fillRect(Math.round(this.x), Math.round(this.y), 3, 3);
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(this.x, this.y);
+        ctx.lineTo(this.x - this.vx * 0.05, this.y - this.vy * 0.05);
+        ctx.stroke();
+      }
       ctx.restore();
     }
   }
@@ -478,7 +502,7 @@ export function createAsteroids(
     // Ajusta el mundo de 800×600 al tamaño real del canvas, centrado.
     scale = Math.min(canvas.width / W, canvas.height / H);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = COLORS.background;
+    ctx.fillStyle = skin.background;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(
       scale,
@@ -553,6 +577,10 @@ export function createAsteroids(
     resume() {
       paused = false;
       clearKeys();
+    },
+    refreshTheme() {
+      skin = readSkin();
+      COLORS = resolvePalette(skin.colors);
     },
     destroy() {
       stopLoop();

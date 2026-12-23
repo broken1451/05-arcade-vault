@@ -4,7 +4,6 @@ Lo crea y actualiza el agente `game-planner` con sus sugerencias.
 
 ## Pendientes
 
-- [ ] **INVASORES** (invasores) · recomendado · 2026-12-18 · Defiende el planeta de filas alienígenas con un cañón horizontal y oleadas crecientes.
 - [ ] **GLOTÓN** (gloton) · alternativa · 2026-12-18 · Laberinto con puntos y cuatro fantasmas con IA; mucho esfuerzo pero gran rejugabilidad.
 - [ ] **GALAXIA** (galaxia) · pendiente · 2026-12-18 · Shooter vertical tipo Galaga, enemigos en picado. Esfuerzo medio. Solape parcial con invasores.
 - [ ] **DEFENSOR** (defensor) · pendiente · 2026-12-18 · Scroll horizontal cíclico, rescate de humanos. Esfuerzo alto.
@@ -36,6 +35,7 @@ Lo crea y actualiza el agente `game-planner` con sus sugerencias.
 - [x] **CAÍDA** (caida) · implementado · Encaja las piezas antes de que el techo te aplaste.
 - [x] **BLOQUE BUSTER** (bloque-buster) · implementado · Rebota la pelota y destruye muros de neón.
 - [x] **SERPENTINA** (serpentina) · implementado · Crece sin morder tu propia cola.
+- [x] **INVASORES** (invasores) · implementado · Defiende el planeta de filas alienígenas con un cañón horizontal y oleadas crecientes.
 
 ## Descartadas
 

@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
+  allowedDevOrigins:['192.168.100.31'],
   cacheComponents: true,
   partialPrefetching: true,
   async redirects() {

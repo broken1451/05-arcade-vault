@@ -11,6 +11,7 @@
 
 Formato: `- AAAA-MM-DD · TÍTULO (id) · estado · motivo`
 
+- 2026-12-23 · RANARIA (ranaria) · aceptado · elegido por el usuario para planearlo; plan entregado, pendiente de `/nuevo-juego`
 - 2026-12-18 · INVASORES (invasores) · sugerido · ficha simulada existente, ranking sin techo fácil, shooter de oleadas distinto a Asteroides, esfuerzo bajo-medio
 - 2026-12-18 · GALAXIA (galaxia) · sugerido · shooter vertical tipo Galaga, enemigos en picado; esfuerzo medio; solape parcial con invasores
 - 2026-12-18 · DEFENSOR (defensor) · sugerido · scroll horizontal cíclico, rescate de humanos; esfuerzo alto

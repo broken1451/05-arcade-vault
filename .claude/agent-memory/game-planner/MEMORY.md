@@ -6,12 +6,14 @@
 - `caida`
 - `bloque-buster`
 - `serpentina`
+- `invasores`
 
 ## Sugerencias
 
 Formato: `- AAAA-MM-DD · TÍTULO (id) · estado · motivo`
 
-- 2026-12-18 · INVASORES (invasores) · sugerido · ficha simulada existente, ranking sin techo fácil, shooter de oleadas distinto a Asteroides, esfuerzo bajo-medio
+- 2026-12-23 · RANARIA (ranaria) · aceptado · elegido por el usuario para planearlo; specs de jam en `specs/game-jam/ranaria/`, sin implementar (sin motor ni entrada en el registro)
+- 2026-12-18 · INVASORES (invasores) · implementado · ficha simulada existente, ranking sin techo fácil, shooter de oleadas distinto a Asteroides, esfuerzo bajo-medio
 - 2026-12-18 · GALAXIA (galaxia) · sugerido · shooter vertical tipo Galaga, enemigos en picado; esfuerzo medio; solape parcial con invasores
 - 2026-12-18 · DEFENSOR (defensor) · sugerido · scroll horizontal cíclico, rescate de humanos; esfuerzo alto
 - 2026-12-18 · PONG NEÓN (pong-neon) · sugerido · Pong contra IA que mejora por rondas; esfuerzo bajo; posible solape con duelo-pixel

@@ -1,6 +1,6 @@
 # SPEC JAM-02 — INVASORES completa
 
-> **Estado:** Borrador
+> **Estado:** aprobado
 > **Depende de:** SPEC 06, SPEC 07, SPEC JAM-01
 > **Fecha:** 2026-12-21
 > **Tema de la jam:** INVASORES (id `invasores`), shooter de oleadas estilo Space Invaders

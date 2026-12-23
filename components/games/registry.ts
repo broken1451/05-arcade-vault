@@ -4,6 +4,7 @@ import { createBloqueBuster } from "@/lib/bloque-buster/engine";
 import { createCaida } from "@/lib/caida/engine";
 import type { CreateGame, GameStats } from "@/lib/engine";
 import type { Messages } from "@/lib/i18n/dictionary";
+import { createInvasores } from "@/lib/invasores/engine";
 import { createSerpentina } from "@/lib/serpentina/engine";
 export interface GameControl {
   keys: string[];
@@ -39,6 +40,10 @@ const GAMES: Record<string, RealGame> = {
   serpentina: {
     create: createSerpentina,
     hud: { level: 1 },
+  },
+  invasores: {
+    create: createInvasores,
+    hud: { lives: 3, level: 1 },
   },
 };
 export const getRealGame = (id: string): RealGame | undefined =>

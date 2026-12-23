@@ -8,8 +8,8 @@ Arcade Vault: a platform to play retro-style games online and compete for the hi
 
 Current state:
 
-- **Playable games:** `asteroides`, `caida` (Tetris), `bloque-buster` (Arkanoid) and `serpentina` (Snake), each with a real leaderboard.
-- **Simulated games:** `gloton`, `invasores`, `ranaria` and `duelo-pixel` only show a decorative arena with a fake score, and have no leaderboard.
+- **Playable games:** `asteroides`, `caida` (Tetris), `bloque-buster` (Arkanoid), `serpentina` (Snake), `invasores` and `ranaria` (road and river crossing), each with a real leaderboard.
+- **Simulated games:** `gloton` and `duelo-pixel` only show a decorative arena with a fake score, and have no leaderboard.
 - **Login is simulated:** `lib/session.tsx` only stores a name in `localStorage` (`av_user`); the password is ignored. Supabase Auth is not wired to the UI, so scores are saved anonymously under a free-form name.
 
 ## Commands

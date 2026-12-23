@@ -100,6 +100,16 @@ const es = {
         { keys: ["P", "Esc"], action: "Pausa" },
       ],
     },
+    invasores: {
+      title: "INVASORES",
+      startPrompt: "PULSA ESPACIO PARA EMPEZAR",
+      controls: [
+        { keys: ["←", "→", "A", "D"], action: "Mover" },
+        { keys: ["Espacio"], action: "Disparar" },
+        { keys: ["M"], action: "Silenciar" },
+        { keys: ["P", "Esc"], action: "Pausa" },
+      ],
+    },
   },
   caida: {
     challenges: {
@@ -459,6 +469,16 @@ const en: Messages = {
       credit: "Sprites: Google Snake (The Spriters Resource)",
       controls: [
         { keys: ["←", "↑", "↓", "→", "WASD"], action: "Move" },
+        { keys: ["P", "Esc"], action: "Pause" },
+      ],
+    },
+    invasores: {
+      title: "INVADERS",
+      startPrompt: "PRESS SPACE TO START",
+      controls: [
+        { keys: ["←", "→", "A", "D"], action: "Move" },
+        { keys: ["Space"], action: "Fire" },
+        { keys: ["M"], action: "Mute" },
         { keys: ["P", "Esc"], action: "Pause" },
       ],
     },

@@ -110,6 +110,16 @@ const es = {
         { keys: ["P", "Esc"], action: "Pausa" },
       ],
     },
+    ranaria: {
+      title: "RANARIA",
+      startPrompt: "PULSA ESPACIO PARA EMPEZAR",
+      controls: [
+        { keys: ["←", "↑", "↓", "→", "WASD"], action: "Saltar" },
+        { keys: ["Espacio"], action: "Salto largo" },
+        { keys: ["M"], action: "Silenciar" },
+        { keys: ["P", "Esc"], action: "Pausa" },
+      ],
+    },
   },
   caida: {
     challenges: {
@@ -482,6 +492,16 @@ const en: Messages = {
         { keys: ["P", "Esc"], action: "Pause" },
       ],
     },
+    ranaria: {
+      title: "RANARIA",
+      startPrompt: "PRESS SPACE TO START",
+      controls: [
+        { keys: ["←", "↑", "↓", "→", "WASD"], action: "Hop" },
+        { keys: ["Space"], action: "Long leap" },
+        { keys: ["M"], action: "Mute" },
+        { keys: ["P", "Esc"], action: "Pause" },
+      ],
+    },
   },
   caida: {
     challenges: {
@@ -587,7 +607,7 @@ const en: Messages = {
     "duelo-pixel": { title: "PIXEL DUEL", short: "Two paddles. One ball. Maximum reflexes.", long: "The purest duel: two vertical paddles fight to bounce a glowing ball. Solo mode against the CPU or local two-player matches." },
     gloton: { title: "GLUTTON", short: "Devour dots and escape the ghosts.", long: "A hungry circle patrols a maze collecting glowing dots. Four specters chase it, but every so often a pill appears that turns the tables." },
     invasores: { title: "INVADERS", short: "Defend the planet from rows of aliens.", long: "Waves of hostile pixels descend formation after formation. Move your cannon sideways and fire with precision before they touch the surface." },
-    ranaria: { title: "FROGGER", short: "Cross the pixel highway.", long: "Hop between lanes of speeding cars and drifting logs on the river. Reach the lily pads before time runs out." },
+    ranaria: { title: "RANARIA", short: "Cross the pixel highway.", long: "Hop between lanes of speeding cars and drifting logs on the river. Reach the lily pads before time runs out." },
     serpentina: { title: "SNAKE", short: "Grow without biting your own tail.", long: "A snake of light roams the grid hunting magenta cores. Each bite makes it longer and faster. One wrong move and it devours itself." },
   } as Record<string, { title: string; short: string; long: string }>,
   nav: {

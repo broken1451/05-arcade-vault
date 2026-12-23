@@ -27,7 +27,7 @@ Lo crea y actualiza el agente `game-planner` con sus sugerencias.
 
 ## Aceptadas
 
-- [ ] **RANARIA** (ranaria) · elegido por el usuario · 2026-12-23 · Cruza carriles de coches y troncos a contrarreloj; mecánica nueva de esquivar.
+Ninguna.
 
 ## Hechas
 
@@ -36,6 +36,7 @@ Lo crea y actualiza el agente `game-planner` con sus sugerencias.
 - [x] **BLOQUE BUSTER** (bloque-buster) · implementado · Rebota la pelota y destruye muros de neón.
 - [x] **SERPENTINA** (serpentina) · implementado · Crece sin morder tu propia cola.
 - [x] **INVASORES** (invasores) · implementado · Defiende el planeta de filas alienígenas con un cañón horizontal y oleadas crecientes.
+- [x] **RANARIA** (ranaria) · implementado · Cruza carriles de coches y troncos a contrarreloj; mecánica nueva de esquivar.
 
 ## Descartadas
 

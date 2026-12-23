@@ -5,6 +5,7 @@ import { createCaida } from "@/lib/caida/engine";
 import type { CreateGame, GameStats } from "@/lib/engine";
 import type { Messages } from "@/lib/i18n/dictionary";
 import { createInvasores } from "@/lib/invasores/engine";
+import { createRanaria } from "@/lib/ranaria/engine";
 import { createSerpentina } from "@/lib/serpentina/engine";
 export interface GameControl {
   keys: string[];
@@ -43,6 +44,10 @@ const GAMES: Record<string, RealGame> = {
   },
   invasores: {
     create: createInvasores,
+    hud: { lives: 3, level: 1 },
+  },
+  ranaria: {
+    create: createRanaria,
     hud: { lives: 3, level: 1 },
   },
 };

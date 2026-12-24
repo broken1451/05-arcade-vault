@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { GameCanvas } from "@/components/games/game-canvas";
 import { GameStart } from "@/components/games/game-start";
 import { getGameText, getRealGame } from "@/components/games/registry";
+import { TouchControls } from "@/components/games/touch-controls";
 import { CaidaOptions } from "@/components/games/caida-options";
 import { SkinPicker } from "@/components/games/skin-picker";
 import { SKIN_LIST as AST_SKINS } from "@/lib/asteroids/skins";
@@ -157,10 +158,10 @@ export function GamePlayer({ game }: { game: Game }) {
     setSave(result);
   };
   return (
-    <div className="av-player fade-in">
+    <div className="av-player fade-in" data-playing={playing || undefined}>
       <div className="player-hud">
-        <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
-          <div className="hud-stat">
+        <div className="hud-stats">
+          <div className="hud-stat hud-name">
             <div className="l">{t.player.hud.player}</div>
             <div className="v" style={{ color: "var(--ink)" }}>
               {name}
@@ -347,6 +348,13 @@ export function GamePlayer({ game }: { game: Game }) {
           <span>{t.player.load}</span>
         </div>
       </div>
+      {real && playing && (
+        <TouchControls
+          buttons={real.touch}
+          paused={paused}
+          onTogglePause={() => setPaused((p) => !p)}
+        />
+      )}
       {over && (
         <div className="modal-bd">
           <div className="modal">

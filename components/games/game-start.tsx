@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useEffectEvent } from "react";
+import { useMessages } from "@/components/games/preferences";
 import type { GameControl } from "@/components/games/registry";
 interface GameStartProps {
   title: string;
@@ -15,7 +16,12 @@ export function GameStart({
   credit,
   onStart,
 }: Readonly<GameStartProps>) {
+  const t = useMessages();
   const handleStart = useEffectEvent(onStart);
+  // Con ratón no se arranca al hacer clic: en escritorio sigue siendo Espacio.
+  const onTap = () => {
+    if (window.matchMedia("(pointer: coarse)").matches) onStart();
+  };
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code !== "Space" || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -27,7 +33,7 @@ export function GameStart({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
   return (
-    <div className="game-start">
+    <div className="game-start" onClick={onTap}>
       <h2 className="neon-cyan">{title}</h2>
       <dl className={controls.length > 6 ? "two" : undefined}>
         {controls.map(({ keys, action }) => (
@@ -42,7 +48,10 @@ export function GameStart({
         ))}
       </dl>
       {credit && <small>{credit}</small>}
-      <p className="neon-yellow">{prompt}</p>
+      <p className="neon-yellow">
+        <span className="prompt-keys">{prompt}</span>
+        <span className="prompt-touch">{t.touch.startPrompt}</span>
+      </p>
     </div>
   );
 }

@@ -18,14 +18,19 @@ export function GameStart({
 }: Readonly<GameStartProps>) {
   const t = useMessages();
   const handleStart = useEffectEvent(onStart);
-  // Con ratón no se arranca al hacer clic: en escritorio sigue siendo Espacio.
+  // En escritorio ancho no se arranca al hacer clic: sigue siendo Espacio.
   const onTap = () => {
-    if (window.matchMedia("(pointer: coarse)").matches) onStart();
+    if (window.matchMedia("(pointer: coarse), (max-width: 620px)").matches)
+      onStart();
   };
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code !== "Space" || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.target instanceof HTMLElement && e.target.matches("input, textarea, select")) return;
+      if (
+        e.target instanceof HTMLElement &&
+        e.target.matches("input, textarea, select")
+      )
+        return;
       e.preventDefault(); // ni desplaza la página ni pulsa el botón con el foco
       if (!e.repeat) handleStart();
     };

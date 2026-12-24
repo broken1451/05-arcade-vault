@@ -22,46 +22,40 @@ export interface GameText {
 export interface TouchButton {
   code: string;
   labelKey: keyof Messages["touch"]["buttons"]; // aria-label
-  glyph: string;
   repeat?: boolean; // repite `keydown` mientras esté pulsado
-  area: "up" | "down" | "left" | "right" | "a" | "b" | "c"; // posición en el mando
+  area: "up" | "down" | "left" | "right" | "a" | "b" | "c"; // hueco del mando
 }
 export interface RealGame {
   create: CreateGame;
   // Datos del HUD además de la puntuación, con su valor al empezar.
   hud: Omit<GameStats, "score">;
   extras?: boolean; // temas, skins, sonido, desafíos y menú de pausa
-  touch: TouchButton[]; // mando en pantallas táctiles
+  touch: TouchButton[]; // mando en táctil y ventanas estrechas
 }
 // Direcciones de la cruz, comunes a varios juegos.
 const UP: TouchButton = {
   code: "ArrowUp",
   labelKey: "up",
-  glyph: "▲",
   area: "up",
 };
 const DOWN: TouchButton = {
   code: "ArrowDown",
   labelKey: "down",
-  glyph: "▼",
   area: "down",
 };
 const LEFT: TouchButton = {
   code: "ArrowLeft",
   labelKey: "left",
-  glyph: "◀",
   area: "left",
 };
 const RIGHT: TouchButton = {
   code: "ArrowRight",
   labelKey: "right",
-  glyph: "▶",
   area: "right",
 };
 const FIRE: TouchButton = {
   code: "Space",
   labelKey: "fire",
-  glyph: "●",
   area: "a",
 };
 const GAMES: Record<string, RealGame> = {
@@ -71,7 +65,7 @@ const GAMES: Record<string, RealGame> = {
       LEFT,
       RIGHT,
       FIRE,
-      { code: "ArrowUp", labelKey: "thrust", glyph: "▲", area: "b" },
+      { code: "ArrowUp", labelKey: "thrust", area: "b" },
     ],
     hud: { lives: 3, level: 1 },
   },
@@ -81,9 +75,9 @@ const GAMES: Record<string, RealGame> = {
       { ...LEFT, repeat: true },
       { ...RIGHT, repeat: true },
       { ...DOWN, labelKey: "softDrop", repeat: true },
-      { code: "ArrowUp", labelKey: "rotate", glyph: "⟳", area: "a" },
-      { code: "Space", labelKey: "hardDrop", glyph: "⤓", area: "b" },
-      { code: "KeyC", labelKey: "hold", glyph: "⇄", area: "c" },
+      { code: "ArrowUp", labelKey: "rotate", area: "a" },
+      { code: "Space", labelKey: "hardDrop", area: "b" },
+      { code: "KeyC", labelKey: "hold", area: "c" },
     ],
     hud: { lines: 0, level: 1 },
     extras: true,
@@ -110,7 +104,7 @@ const GAMES: Record<string, RealGame> = {
       DOWN,
       LEFT,
       RIGHT,
-      { code: "Space", labelKey: "leap", glyph: "⤒", area: "a" },
+      { code: "Space", labelKey: "leap", area: "a" },
     ],
     hud: { lives: 3, level: 1 },
   },

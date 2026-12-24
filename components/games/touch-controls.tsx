@@ -10,6 +10,14 @@ interface Press {
   element: HTMLElement;
   timer?: ReturnType<typeof setTimeout>;
 }
+// Triángulos del D-pad en un viewBox de 24x24.
+const ARROWS = {
+  up: "M12 4 L20 16 L4 16 Z",
+  left: "M16 4 L16 20 L4 12 Z",
+  right: "M8 4 L20 12 L8 20 Z",
+  down: "M4 8 L20 8 L12 20 Z",
+};
+const DPAD = ["up", "left", "right", "down"] as const;
 const send = (type: "keydown" | "keyup", code: string, repeat = false) =>
   window.dispatchEvent(
     new KeyboardEvent(type, {
@@ -96,27 +104,49 @@ export function TouchControls({
     // `releaseAll` solo lee el ref: vale la del primer render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Los huecos que el juego no usa se dibujan deshabilitados; `c` ni se dibuja.
+  const slot = (area: TouchButton["area"]) => {
+    const button = buttons.find((b) => b.area === area);
+    const arrow = DPAD.find((direction) => direction === area);
+    return (
+      <button
+        key={area}
+        type="button"
+        className="touch-btn"
+        data-area={area}
+        disabled={!button}
+        aria-hidden={!button || undefined}
+        aria-label={button && t.touch.buttons[button.labelKey]}
+        onPointerDown={button && ((e) => press(e, button))}
+        onPointerMove={releaseOutside}
+        onPointerUp={(e) => release(e.pointerId)}
+        onPointerCancel={(e) => release(e.pointerId)}
+        onLostPointerCapture={(e) => release(e.pointerId)}
+        onContextMenu={(e) => e.preventDefault()}
+      >
+        {arrow ? (
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22">
+            <path d={ARROWS[arrow]} fill="currentColor" />
+          </svg>
+        ) : (
+          <span aria-hidden="true">{area.toUpperCase()}</span>
+        )}
+      </button>
+    );
+  };
   return (
     <div className="touch-controls">
-      {buttons.map((button) => (
-        <button
-          key={button.code}
-          type="button"
-          className="touch-btn"
-          data-area={button.area}
-          style={{ gridArea: button.area }}
-          aria-label={t.touch.buttons[button.labelKey]}
-          onPointerDown={(e) => press(e, button)}
-          onPointerMove={releaseOutside}
-          onPointerUp={(e) => release(e.pointerId)}
-          onPointerCancel={(e) => release(e.pointerId)}
-          onLostPointerCapture={(e) => release(e.pointerId)}
-          onContextMenu={(e) => e.preventDefault()}
-        >
-          {/* U+FE0E: que iOS no pinte las flechas como emoji. */}
-          <span aria-hidden="true">{button.glyph + "\uFE0E"}</span>
-        </button>
-      ))}
+      <div className="touch-dpad">
+        {DPAD.map(slot)}
+        <span className="touch-hub" aria-hidden="true">
+          <span className="touch-gem" />
+        </span>
+      </div>
+      <div className="touch-actions">
+        {buttons.some((b) => b.area === "c") && slot("c")}
+        {slot("b")}
+        {slot("a")}
+      </div>
       {/* Con `pointerdown` responde aunque otro dedo siga en el mando. */}
       <button
         type="button"

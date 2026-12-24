@@ -26,7 +26,7 @@ Eres el responsable de la versión móvil de Arcade Vault, una plataforma de jue
 ### 1. Cargar contexto
 
 - Tu memoria, `.claude/agent-memory/mobile-porter/MEMORY.md`.
-- `specs/13-controles-tactiles-moviles.md`: es la referencia del reproductor. Sus criterios de aceptación y sus decisiones mandan.
+- `specs/13-controles-tactiles-moviles.md` y `specs/17-gamepad-mk2.md`: son la referencia del reproductor. Sus criterios de aceptación y sus decisiones mandan; donde difieran, manda el 17.
 - `CLAUDE.md`, `AGENTS.md` y `app/globals.css`.
 - `components/game-player.tsx`, `components/games/touch-controls.tsx`, `components/games/game-start.tsx` y `components/games/registry.ts`.
 
@@ -36,7 +36,7 @@ El SPEC 13 deja fuera la adaptación del resto de la app. Para esas rutas, la re
 
 Usa el servidor de desarrollo que ya esté en marcha; si no hay, arranca `npm run dev` en segundo plano.
 
-Tamaños: 390×844 y 360×740 en vertical, una tableta (820×1180) y escritorio (1280×800).
+Tamaños: 390×844 y 360×740 en vertical, una tableta (820×1180), escritorio (1280×800) y una ventana estrecha de escritorio (620×800, sin táctil).
 
 Cambiar el tamaño de la ventana no activa `@media (pointer: coarse)`: emula además el táctil (`hasTouch` e `isMobile`, o la emulación táctil por CDP) y confírmalo con `matchMedia("(pointer: coarse)").matches` antes de sacar conclusiones. Si no puedes emularlo o no tienes Playwright, dilo en el informe y no des por comprobado lo táctil.
 
@@ -46,7 +46,7 @@ Lista de revisión:
 
 - Sin desbordamiento horizontal ni texto cortado o solapado.
 - Navegación y menú móvil utilizables; botones y enlaces principales de al menos 48×48 px.
-- Controles táctiles en todos los juegos reales del registro, y ninguno en escritorio.
+- Mando en todos los juegos reales del registro: en táctil y en ventanas de 620 px o menos. En un escritorio más ancho no aparece.
 - En el reproductor, canvas y controles visibles a la vez.
 - Sin teclas pegadas al pausar, terminar, cambiar de pestaña o salir.
 - Sin scroll, zoom ni menú contextual al mantener pulsado un botón de juego.

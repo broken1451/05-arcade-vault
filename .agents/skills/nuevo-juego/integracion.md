@@ -38,6 +38,28 @@ Ya resueltos en `components/game-player.tsx`; el juego los reutiliza:
 - Botón FIN, modal de fin de partida, guardado y "JUGAR DE NUEVO".
 - Reinicio al salir de la ruta (con `cacheComponents` la ruta se oculta sin desmontarse).
 
+## Mando (Gamepad MK-II)
+
+Todo juego real declara `touch: TouchButton[]` en su entrada de `components/games/registry.ts`; sin ese campo no compila. Con declararlo basta: el mando aparece en táctil y en ventanas de 620 px o menos, sin tocar `touch-controls.tsx` ni el CSS. El spec del juego debe decir qué hace cada hueco que use.
+
+Cada botón tiene:
+
+- `code`: el `e.code` de la tecla a la que sustituye. El mando emite `keydown` y `keyup` sintéticos sobre `window`, así que el motor tiene que leer el teclado ahí y por `e.code`.
+- `area`: el hueco que ocupa, sin repetirlo en el mismo juego.
+- `labelKey`: su `aria-label`, una clave de `touch.buttons` en `lib/i18n/dictionary.ts`. Si la acción es nueva, añadir el texto en ES y EN.
+- `repeat` (opcional): repite `keydown` mientras se mantiene pulsado, para juegos que avanzan una casilla por evento.
+
+| Hueco                          | Para qué                       | Si el juego no lo usa |
+| ------------------------------ | ------------------------------ | --------------------- |
+| `up`, `down`, `left`, `right`  | Direcciones del D-pad          | Se ve atenuado        |
+| `a`                            | Acción principal               | Se ve atenuado        |
+| `b`                            | Segunda acción                 | Se ve atenuado        |
+| `c`                            | Tercera acción                 | No se dibuja          |
+
+- Todo lo necesario para jugar una partida completa debe caber en esos siete huecos. Los botones de acción solo muestran su letra.
+- El D-pad siempre dibuja flechas: úsalo para direcciones o para acciones que una flecha explique (girar la nave, bajar la pieza).
+- PAUSA / REANUDAR ya va dentro del mando; no se declara.
+
 ## Base de datos y leaderboard
 
 - Migración nueva en `supabase/migrations/`, aplicada con el MCP de Supabase: `insert` de la ficha, o `update` de una existente, con `has_leaderboard = true`.
@@ -68,6 +90,7 @@ Añade a estos los propios del juego:
 - [ ] La puntuación guardada crea una fila en `scores` con el `game_id` correcto.
 - [ ] Aparece en `/games/<id>` y en `/salon`.
 - [ ] Pausa, FIN y "JUGAR DE NUEVO" funcionan.
+- [ ] En táctil (390×844 y 360×740) el juego se puede completar solo con el mando, con canvas y mando visibles a la vez.
 - [ ] El teclado funciona con normalidad en el modal y fuera del reproductor.
 - [ ] Al salir y volver no hay velocidad duplicada ni teclas capturadas.
 - [ ] La consola no muestra errores ni avisos de hidratación.

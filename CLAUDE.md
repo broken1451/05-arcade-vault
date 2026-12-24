@@ -66,7 +66,8 @@ All three can only be started by the user. Skills live in `.agents/skills/`; `.c
 
 - `lib/engine.ts` defines the contract: each engine exports a `CreateGame` function that takes a canvas and the `onStats` / `onGameOver` callbacks, and returns `start`, `pause`, `resume` and `destroy`.
 - Engines live in `lib/<game>/engine.ts`: plain TypeScript and canvas, no React. Assets and their `CREDITS.md` go in `public/games/<id>/`.
-- `components/games/registry.ts` maps a game `id` to its engine, controls, HUD fields and credit. Games not listed there get the simulated arena.
+- `components/games/registry.ts` maps a game `id` to its engine, HUD fields and gamepad buttons (`touch`, required). Visible texts (title, controls, credit) live in `lib/i18n/dictionary.ts`. Games not listed there get the simulated arena.
+- `components/games/touch-controls.tsx` is the on-screen gamepad (MK-II, spec 17), shown with `(pointer: coarse), (max-width: 620px)`; `game-start.tsx` uses the same query. It has fixed `up`/`down`/`left`/`right`/`a`/`b` slots (dimmed when unused) and an optional `c`. New games only declare `touch`; see `.agents/skills/nuevo-juego/integracion.md`.
 - `components/game-player.tsx` owns the HUD, start screen, pause, game-over modal and score saving. Engines must not draw any of these.
 - `extras: true` in the registry enables themes, skins, sound, challenges and the full pause menu. Only `caida` uses it, and that UI is specific to it.
 

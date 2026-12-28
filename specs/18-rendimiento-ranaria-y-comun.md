@@ -127,6 +127,67 @@ Los pasos 4, 5 y 6 se omiten si la medición no confirma su causa, y se anota el
 | Los cambios comunes rompen otra pantalla                                | Revisar todas las rutas en escritorio y móvil antes del cierre.                              |
 | El HUD queda desfasado al escribirse por refs y no por estado           | Probar reinicio, salida de la ruta, cambio de idioma y fin por el botón, en los seis juegos. |
 
+## Hallazgos y soluciones
+
+Estado a 2026-12-28: hechos los pasos 1, 2, 3, 5 (solo la pausa) y 6. Falta el paso 7. Las cifras completas están en «Mediciones».
+
+### Qué se encontró
+
+| Sospechoso                                  | Resultado                                                                                             | Qué se hizo                                                             |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `shadowBlur` en la skin `neon`              | **Confirmado, causa principal.** Unos 10 ms de GPU por fotograma y p95 de hasta 33,4 ms en escritorio | Canvas auxiliares (paso 6)                                              |
+| Rejilla del fondo con `background-position` | **Confirmado en parte.** Pinta en cada fotograma y suma GPU, pero sola no hace perder fotogramas      | `transform` (paso 2)                                                    |
+| `mix-blend-mode`                            | No confirmado: sin un patrón estable                                                                  | Sin cambios                                                             |
+| `backdrop-filter`                           | No confirmado: sin un patrón estable                                                                  | Sin cambios                                                             |
+| Canvas sin límite de `devicePixelRatio`     | No confirmado: pasar de 3 a 2 no mejora el coste de GPU                                               | Paso 4 omitido                                                          |
+| Redibujo completo en cada fotograma         | El script del motor pesa poco (6 % del tiempo o menos)                                                | Solo se quitó el redibujo en pausa, que exige un criterio de aceptación |
+| `useState` de las estadísticas              | No señalado por la medición                                                                           | Se cambió igualmente, como pide el alcance (paso 3)                     |
+
+- `classic` y `retro` ya cumplían la meta antes de cambiar nada. No se reprodujo la lentitud descrita con esas dos skins.
+- Dev y producción rinden parecido, y `classic` rinde igual antes y después de las skins nuevas.
+
+### Qué se cambió
+
+**Rejilla del fondo (`app/globals.css`, `app/layout.tsx`)**
+
+- La rejilla pasa de `.av-bg::before` a `.av-floor`, un contenedor quieto con la perspectiva y el desvanecimiento. Dentro, las líneas bajan con `transform`.
+- Hizo falta un elemento nuevo en `layout.tsx`: al mover el mismo elemento que lleva `mask-image`, el desvanecimiento se movía con él.
+- Resultado en `classic` a 60 Hz: el pintado bajó de unos 11 ms por segundo a 0, y la GPU por fotograma de 2,4 a 0,5 ms.
+
+**Estado del reproductor (`components/game-player.tsx`, `components/game-hud.tsx`)**
+
+- `stats` es un `useRef`, y `GameHud` escribe puntos, vidas, líneas y nivel en sus nodos.
+- `over` guarda la puntuación final (`number | null`) y se fija una sola vez.
+- `GamePlayer` pasa de 10 `useState` a 9. `outcome` podría unirse con `over`, pero este spec fija el tipo de `over`.
+- Resultado: ningún render de `GamePlayer` al cambiar las estadísticas; solo uno al terminar la partida.
+
+**Pausa (`lib/ranaria/engine.ts`)**
+
+- En pausa solo se redibuja cuando cambia el tamaño del canvas o la skin.
+
+**Dibujo de RANARIA (`lib/ranaria/skins.ts`, `lib/ranaria/engine.ts`)**
+
+- El fondo, los vehículos, los troncos y los nenúfares (con su rana) se pintan una vez en canvas auxiliares y después se copian. Se regeneran al cambiar el tamaño o la skin.
+- Las copias se ajustan a píxeles enteros, y cada dibujo lleva un margen de 32 unidades para que el brillo no se recorte.
+- La sirena, la rana, la luciérnaga, las cargas y la barra de tiempo se siguen dibujando en cada fotograma.
+- Resultado: `neon` cumple la meta en las tres pantallas. La GPU por fotograma bajó a entre 0,8 y 1,7 ms.
+
+### Cómo se comprobó
+
+- **Rendimiento:** las tres skins, en 1440×900 y 390×844, con CPU 1x y 4x, en producción. La pulsación llega al fotograma en 34 ms o menos en el p95.
+- **Fondo:** capturas de `/home`, `/games` y la pantalla de inicio de una partida, sin más diferencias que entre dos capturas de la misma versión.
+- **HUD:** en los seis juegos y en la arena simulada, fin, reinicio y salir y volver. El guardado se interceptó en los seis juegos, sin escribir en la base de datos. Los renders se contaron con un script, no con React DevTools.
+- **Cambio de idioma:** probado con la partida en marcha en ASTEROIDES, BLOQUE BUSTER, INVASORES y la arena simulada.
+- **Pausa:** 0 dibujos en 2 s, y canvas completo al redimensionar y al cambiar de skin.
+- **Aspecto de RANARIA:** 30 fotogramas idénticos antes y después, con diferencias de menos de un píxel en los bordes y una variación de tono apenas visible en la barra de tiempo.
+
+### Pendiente y límites
+
+- Paso 7: medir los otros cinco juegos y la prueba en un móvil y una tableta reales.
+- Sin comprobar: el mando táctil tras el cambio del HUD, el giro en una tableta real y las reglas de RANARIA jugando a fondo (el cambio es solo de dibujo).
+- Las medidas son de Chrome en un Apple M4 Pro con batería. CPU 4x no ralentiza la GPU, y 390×844 emulado no equivale a un móvil real.
+- Observación fuera de este spec: RANARIA redibuja al ritmo de la pantalla. A 120 o 165 Hz hace entre dos y casi tres veces más trabajo que a 60, lo que puede influir en el calentamiento.
+
 ## Mediciones
 
 ### Paso 1: línea base (2026-12-28)
@@ -135,112 +196,112 @@ Apple M4 Pro, Google Chrome con ventana visible, con batería. Cada pasada de la
 
 #### Pantalla de 60 Hz
 
-| Juego | Skin | Tamaño | Entorno | CPU | FPS medianos | Fotograma p95 (ms) | Tecla a fotograma p95 (ms) |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| RANARIA | classic | 1440×900 | prod | 1x | 59,9 | 17,5 | 33,7 |
-| RANARIA | classic | 1440×900 | prod | 4x | 59,9 | 17,5 | 32,5 |
-| RANARIA | classic | 390×844 | prod | 1x | 59,9 | 17,6 | 31,9 |
-| RANARIA | classic | 390×844 | prod | 4x | 59,9 | 17,5 | 33,2 |
-| RANARIA | neon | 1440×900 | prod | 1x | 59,9 | 33,3 | 36,6 |
-| RANARIA | neon | 1440×900 | prod | 4x | 59,9 | 33,3 | 36,4 |
-| RANARIA | neon | 390×844 | prod | 1x | 59,9 | 17,3 | 32,9 |
-| RANARIA | neon | 390×844 | prod | 4x | 59,9 | 17,5 | 32,9 |
-| RANARIA | retro | 1440×900 | prod | 1x | 59,9 | 17,6 | 32,7 |
-| RANARIA | retro | 1440×900 | prod | 4x | 59,9 | 17,5 | 33,5 |
-| RANARIA | retro | 390×844 | prod | 1x | 59,9 | 17,6 | 33,6 |
-| RANARIA | retro | 390×844 | prod | 4x | 59,9 | 17,5 | 33,4 |
-| RANARIA | classic | 1440×900 | dev | 1x | 59,9 | 17,4 | 33,4 |
-| RANARIA | classic | 1440×900 | dev | 4x | 59,9 | 17,5 | 33,4 |
-| RANARIA | classic | 390×844 | dev | 1x | 59,9 | 17,6 | 32,1 |
-| RANARIA | classic | 390×844 | dev | 4x | 59,9 | 17,5 | 32,9 |
-| RANARIA | neon | 1440×900 | dev | 1x | 59,9 | 17,3 | 33,8 |
-| RANARIA | neon | 1440×900 | dev | 4x | 59,9 | 33,4 | 38,8 |
-| RANARIA | neon | 390×844 | dev | 1x | 59,9 | 17,5 | 34,3 |
-| RANARIA | neon | 390×844 | dev | 4x | 59,9 | 17,6 | 33 |
-| RANARIA | retro | 1440×900 | dev | 1x | 59,9 | 17,4 | 32,7 |
-| RANARIA | retro | 1440×900 | dev | 4x | 59,9 | 17,5 | 33,5 |
-| RANARIA | retro | 390×844 | dev | 1x | 59,9 | 17,6 | 32,2 |
-| RANARIA | retro | 390×844 | dev | 4x | 59,9 | 17,5 | 33,7 |
-| RANARIA | classic (antes) | 1440×900 | prod | 1x | 59,9 | 17,6 | 32,4 |
-| RANARIA | classic (antes) | 1440×900 | prod | 4x | 59,9 | 17,5 | 33,6 |
-| RANARIA | classic (antes) | 390×844 | prod | 1x | 59,9 | 17,4 | 31,8 |
-| RANARIA | classic (antes) | 390×844 | prod | 4x | 59,9 | 17,6 | 32,6 |
-| RANARIA | classic (antes) | 1440×900 | dev | 1x | 59,9 | 17,6 | 31,8 |
-| RANARIA | classic (antes) | 1440×900 | dev | 4x | 59,9 | 17,5 | 33,4 |
-| RANARIA | classic (antes) | 390×844 | dev | 1x | 59,9 | 17,6 | 34 |
-| RANARIA | classic (antes) | 390×844 | dev | 4x | 59,9 | 17,5 | 33,3 |
+| Juego   | Skin            | Tamaño   | Entorno | CPU | FPS medianos | Fotograma p95 (ms) | Tecla a fotograma p95 (ms) |
+| ------- | --------------- | -------- | ------- | --- | ------------ | ------------------ | -------------------------- |
+| RANARIA | classic         | 1440×900 | prod    | 1x  | 59,9         | 17,5               | 33,7                       |
+| RANARIA | classic         | 1440×900 | prod    | 4x  | 59,9         | 17,5               | 32,5                       |
+| RANARIA | classic         | 390×844  | prod    | 1x  | 59,9         | 17,6               | 31,9                       |
+| RANARIA | classic         | 390×844  | prod    | 4x  | 59,9         | 17,5               | 33,2                       |
+| RANARIA | neon            | 1440×900 | prod    | 1x  | 59,9         | 33,3               | 36,6                       |
+| RANARIA | neon            | 1440×900 | prod    | 4x  | 59,9         | 33,3               | 36,4                       |
+| RANARIA | neon            | 390×844  | prod    | 1x  | 59,9         | 17,3               | 32,9                       |
+| RANARIA | neon            | 390×844  | prod    | 4x  | 59,9         | 17,5               | 32,9                       |
+| RANARIA | retro           | 1440×900 | prod    | 1x  | 59,9         | 17,6               | 32,7                       |
+| RANARIA | retro           | 1440×900 | prod    | 4x  | 59,9         | 17,5               | 33,5                       |
+| RANARIA | retro           | 390×844  | prod    | 1x  | 59,9         | 17,6               | 33,6                       |
+| RANARIA | retro           | 390×844  | prod    | 4x  | 59,9         | 17,5               | 33,4                       |
+| RANARIA | classic         | 1440×900 | dev     | 1x  | 59,9         | 17,4               | 33,4                       |
+| RANARIA | classic         | 1440×900 | dev     | 4x  | 59,9         | 17,5               | 33,4                       |
+| RANARIA | classic         | 390×844  | dev     | 1x  | 59,9         | 17,6               | 32,1                       |
+| RANARIA | classic         | 390×844  | dev     | 4x  | 59,9         | 17,5               | 32,9                       |
+| RANARIA | neon            | 1440×900 | dev     | 1x  | 59,9         | 17,3               | 33,8                       |
+| RANARIA | neon            | 1440×900 | dev     | 4x  | 59,9         | 33,4               | 38,8                       |
+| RANARIA | neon            | 390×844  | dev     | 1x  | 59,9         | 17,5               | 34,3                       |
+| RANARIA | neon            | 390×844  | dev     | 4x  | 59,9         | 17,6               | 33                         |
+| RANARIA | retro           | 1440×900 | dev     | 1x  | 59,9         | 17,4               | 32,7                       |
+| RANARIA | retro           | 1440×900 | dev     | 4x  | 59,9         | 17,5               | 33,5                       |
+| RANARIA | retro           | 390×844  | dev     | 1x  | 59,9         | 17,6               | 32,2                       |
+| RANARIA | retro           | 390×844  | dev     | 4x  | 59,9         | 17,5               | 33,7                       |
+| RANARIA | classic (antes) | 1440×900 | prod    | 1x  | 59,9         | 17,6               | 32,4                       |
+| RANARIA | classic (antes) | 1440×900 | prod    | 4x  | 59,9         | 17,5               | 33,6                       |
+| RANARIA | classic (antes) | 390×844  | prod    | 1x  | 59,9         | 17,4               | 31,8                       |
+| RANARIA | classic (antes) | 390×844  | prod    | 4x  | 59,9         | 17,6               | 32,6                       |
+| RANARIA | classic (antes) | 1440×900 | dev     | 1x  | 59,9         | 17,6               | 31,8                       |
+| RANARIA | classic (antes) | 1440×900 | dev     | 4x  | 59,9         | 17,5               | 33,4                       |
+| RANARIA | classic (antes) | 390×844  | dev     | 1x  | 59,9         | 17,6               | 34                         |
+| RANARIA | classic (antes) | 390×844  | dev     | 4x  | 59,9         | 17,5               | 33,3                       |
 
 #### Producción en pantallas de 120 y 165 Hz
 
 Chrome no siempre adoptó la frecuencia de la pantalla pedida: los FPS medianos indican la real.
 
-| Pantalla pedida | Juego | Skin | Tamaño | Entorno | CPU | FPS medianos | Fotograma p95 (ms) | Tecla a fotograma p95 (ms) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 120 Hz | RANARIA | classic | 1440×900 | prod | 1x | 120,5 | 9,1 | 16,8 |
-| 120 Hz | RANARIA | classic | 1440×900 | prod | 4x | 120,5 | 9,2 | 16,6 |
-| 120 Hz | RANARIA | classic | 390×844 | prod | 1x | 120,5 | 9,3 | 16,6 |
-| 120 Hz | RANARIA | classic | 390×844 | prod | 4x | 120,5 | 9,2 | 17,7 |
-| 120 Hz | RANARIA | neon | 1440×900 | prod | 1x | 59,9 | 33,3 | 47,9 |
-| 120 Hz | RANARIA | neon | 1440×900 | prod | 4x | 59,2 | 33,3 | 39,5 |
-| 120 Hz | RANARIA | neon | 390×844 | prod | 1x | 59,9 | 25 | 33,6 |
-| 120 Hz | RANARIA | neon | 390×844 | prod | 4x | 59,9 | 25 | 35,4 |
-| 120 Hz | RANARIA | retro | 1440×900 | prod | 1x | 120,5 | 9,2 | 16,5 |
-| 120 Hz | RANARIA | retro | 1440×900 | prod | 4x | 120,5 | 9,2 | 17,4 |
-| 120 Hz | RANARIA | retro | 390×844 | prod | 1x | 120,5 | 9,2 | 16,6 |
-| 120 Hz | RANARIA | retro | 390×844 | prod | 4x | 120,5 | 9,2 | 18 |
-| 165 Hz | RANARIA | classic | 1440×900 | prod | 1x | 120,5 | 9,2 | 17,5 |
-| 165 Hz | RANARIA | classic | 1440×900 | prod | 4x | 120,5 | 9,2 | 16,9 |
-| 165 Hz | RANARIA | classic | 390×844 | prod | 1x | 120,5 | 9,2 | 16,4 |
-| 165 Hz | RANARIA | classic | 390×844 | prod | 4x | 120,5 | 9,2 | 17,2 |
-| 165 Hz | RANARIA | neon | 1440×900 | prod | 1x | 59,9 | 25,1 | 38,7 |
-| 165 Hz | RANARIA | neon | 1440×900 | prod | 4x | 54,9 | 23,9 | 36,7 |
-| 165 Hz | RANARIA | neon | 390×844 | prod | 1x | 54,9 | 18,6 | 32,7 |
-| 165 Hz | RANARIA | neon | 390×844 | prod | 4x | 55,2 | 18,8 | 33,2 |
-| 165 Hz | RANARIA | retro | 1440×900 | prod | 1x | 163,9 | 6,5 | 12,1 |
-| 165 Hz | RANARIA | retro | 1440×900 | prod | 4x | 166,7 | 6,7 | 13,2 |
-| 165 Hz | RANARIA | retro | 390×844 | prod | 1x | 163,9 | 9 | 15,1 |
-| 165 Hz | RANARIA | retro | 390×844 | prod | 4x | 120,5 | 9,2 | 17,3 |
+| Pantalla pedida | Juego   | Skin    | Tamaño   | Entorno | CPU | FPS medianos | Fotograma p95 (ms) | Tecla a fotograma p95 (ms) |
+| --------------- | ------- | ------- | -------- | ------- | --- | ------------ | ------------------ | -------------------------- |
+| 120 Hz          | RANARIA | classic | 1440×900 | prod    | 1x  | 120,5        | 9,1                | 16,8                       |
+| 120 Hz          | RANARIA | classic | 1440×900 | prod    | 4x  | 120,5        | 9,2                | 16,6                       |
+| 120 Hz          | RANARIA | classic | 390×844  | prod    | 1x  | 120,5        | 9,3                | 16,6                       |
+| 120 Hz          | RANARIA | classic | 390×844  | prod    | 4x  | 120,5        | 9,2                | 17,7                       |
+| 120 Hz          | RANARIA | neon    | 1440×900 | prod    | 1x  | 59,9         | 33,3               | 47,9                       |
+| 120 Hz          | RANARIA | neon    | 1440×900 | prod    | 4x  | 59,2         | 33,3               | 39,5                       |
+| 120 Hz          | RANARIA | neon    | 390×844  | prod    | 1x  | 59,9         | 25                 | 33,6                       |
+| 120 Hz          | RANARIA | neon    | 390×844  | prod    | 4x  | 59,9         | 25                 | 35,4                       |
+| 120 Hz          | RANARIA | retro   | 1440×900 | prod    | 1x  | 120,5        | 9,2                | 16,5                       |
+| 120 Hz          | RANARIA | retro   | 1440×900 | prod    | 4x  | 120,5        | 9,2                | 17,4                       |
+| 120 Hz          | RANARIA | retro   | 390×844  | prod    | 1x  | 120,5        | 9,2                | 16,6                       |
+| 120 Hz          | RANARIA | retro   | 390×844  | prod    | 4x  | 120,5        | 9,2                | 18                         |
+| 165 Hz          | RANARIA | classic | 1440×900 | prod    | 1x  | 120,5        | 9,2                | 17,5                       |
+| 165 Hz          | RANARIA | classic | 1440×900 | prod    | 4x  | 120,5        | 9,2                | 16,9                       |
+| 165 Hz          | RANARIA | classic | 390×844  | prod    | 1x  | 120,5        | 9,2                | 16,4                       |
+| 165 Hz          | RANARIA | classic | 390×844  | prod    | 4x  | 120,5        | 9,2                | 17,2                       |
+| 165 Hz          | RANARIA | neon    | 1440×900 | prod    | 1x  | 59,9         | 25,1               | 38,7                       |
+| 165 Hz          | RANARIA | neon    | 1440×900 | prod    | 4x  | 54,9         | 23,9               | 36,7                       |
+| 165 Hz          | RANARIA | neon    | 390×844  | prod    | 1x  | 54,9         | 18,6               | 32,7                       |
+| 165 Hz          | RANARIA | neon    | 390×844  | prod    | 4x  | 55,2         | 18,8               | 33,2                       |
+| 165 Hz          | RANARIA | retro   | 1440×900 | prod    | 1x  | 163,9        | 6,5                | 12,1                       |
+| 165 Hz          | RANARIA | retro   | 1440×900 | prod    | 4x  | 166,7        | 6,7                | 13,2                       |
+| 165 Hz          | RANARIA | retro   | 390×844  | prod    | 1x  | 163,9        | 9                  | 15,1                       |
+| 165 Hz          | RANARIA | retro   | 390×844  | prod    | 4x  | 120,5        | 9,2                | 17,3                       |
 
 #### Aislando sospechosos (producción, 1440×900, CPU 1x, 15 s)
 
-| Pantalla pedida | Skin | Variante | FPS medianos | Fotograma p95 (ms) | GPU por fotograma (ms) | Pintado (ms por segundo) |
-| --- | --- | --- | --- | --- | --- | --- |
-| 60 Hz | classic | sin cambios | 59,9 | 17,4 | 2,4 | 10,8 |
-| 60 Hz | classic | sin-rejilla | 59,9 | 17,3 | 0,9 | 0 |
-| 60 Hz | classic | sin-blend | 59,9 | 17,7 | 2,2 | 12,5 |
-| 60 Hz | classic | sin-backdrop | 59,9 | 17,6 | 2,2 | 12,8 |
-| 60 Hz | classic | sin-capas | 59,9 | 17,6 | 0,9 | 0 |
-| 60 Hz | classic | sin-blur | 59,9 | 17,6 | 2,1 | 12,4 |
-| 60 Hz | neon | sin cambios | 59,9 | 33,4 | 9,7 | 2,9 |
-| 60 Hz | neon | sin-rejilla | 59,9 | 33,3 | 8,9 | 0 |
-| 60 Hz | neon | sin-blend | 59,9 | 17,3 | 9,6 | 3,7 |
-| 60 Hz | neon | sin-backdrop | 59,9 | 17,2 | 9,6 | 3,9 |
-| 60 Hz | neon | sin-capas | 59,9 | 33,3 | 8,6 | 0 |
-| 60 Hz | neon | sin-blur | 59,9 | 17,3 | 2,6 | 11 |
-| 120 Hz | classic | sin cambios | 120,5 | 9,1 | 0,9 | 8 |
-| 120 Hz | classic | sin-rejilla | 120,5 | 9 | 0,5 | 0 |
-| 120 Hz | classic | sin-blend | 120,5 | 8,9 | 1,4 | 13,4 |
-| 120 Hz | classic | sin-backdrop | 120,5 | 8,8 | 0,9 | 8 |
-| 120 Hz | classic | sin-capas | 120,5 | 9 | 0,5 | 0 |
-| 120 Hz | classic | sin-blur | 120,5 | 8,8 | 0,9 | 8 |
-| 120 Hz | neon | sin cambios | 59,9 | 33,4 | 9,8 | 3,4 |
-| 120 Hz | neon | sin-rejilla | 59,9 | 33,3 | 8,9 | 0 |
-| 120 Hz | neon | sin-blend | 59,9 | 33,4 | 9,8 | 3,5 |
-| 120 Hz | neon | sin-backdrop | 59,9 | 26 | 10,1 | 3,9 |
-| 120 Hz | neon | sin-capas | 59,9 | 25 | 8,9 | 0 |
-| 120 Hz | neon | sin-blur | 120,5 | 9,2 | 1,1 | 8,1 |
-| 165 Hz | classic | sin cambios | 120,5 | 9,3 | 1,0 | 9,1 |
-| 165 Hz | classic | sin-rejilla | 120,5 | 9,2 | 0,5 | 0 |
-| 165 Hz | classic | sin-blend | 120,5 | 9,3 | 0,6 | 15,8 |
-| 165 Hz | classic | sin-backdrop | 120,5 | 9,3 | 1,0 | 8,5 |
-| 165 Hz | classic | sin-capas | 120,5 | 9,3 | 0,5 | 0 |
-| 165 Hz | classic | sin-blur | 120,5 | 9,2 | 1,1 | 9,4 |
-| 165 Hz | neon | sin cambios | 59,9 | 25,4 | 10,0 | 4,1 |
-| 165 Hz | neon | sin-rejilla | 59,9 | 25,1 | 9,1 | 0 |
-| 165 Hz | neon | sin-blend | 59,9 | 25,1 | 9,9 | 3,8 |
-| 165 Hz | neon | sin-backdrop | 59,9 | 25,3 | 9,9 | 3,5 |
-| 165 Hz | neon | sin-capas | 59,9 | 25,1 | 8,9 | 0 |
-| 165 Hz | neon | sin-blur | 59,9 | 17,3 | 1,7 | 7,5 |
+| Pantalla pedida | Skin    | Variante     | FPS medianos | Fotograma p95 (ms) | GPU por fotograma (ms) | Pintado (ms por segundo) |
+| --------------- | ------- | ------------ | ------------ | ------------------ | ---------------------- | ------------------------ |
+| 60 Hz           | classic | sin cambios  | 59,9         | 17,4               | 2,4                    | 10,8                     |
+| 60 Hz           | classic | sin-rejilla  | 59,9         | 17,3               | 0,9                    | 0                        |
+| 60 Hz           | classic | sin-blend    | 59,9         | 17,7               | 2,2                    | 12,5                     |
+| 60 Hz           | classic | sin-backdrop | 59,9         | 17,6               | 2,2                    | 12,8                     |
+| 60 Hz           | classic | sin-capas    | 59,9         | 17,6               | 0,9                    | 0                        |
+| 60 Hz           | classic | sin-blur     | 59,9         | 17,6               | 2,1                    | 12,4                     |
+| 60 Hz           | neon    | sin cambios  | 59,9         | 33,4               | 9,7                    | 2,9                      |
+| 60 Hz           | neon    | sin-rejilla  | 59,9         | 33,3               | 8,9                    | 0                        |
+| 60 Hz           | neon    | sin-blend    | 59,9         | 17,3               | 9,6                    | 3,7                      |
+| 60 Hz           | neon    | sin-backdrop | 59,9         | 17,2               | 9,6                    | 3,9                      |
+| 60 Hz           | neon    | sin-capas    | 59,9         | 33,3               | 8,6                    | 0                        |
+| 60 Hz           | neon    | sin-blur     | 59,9         | 17,3               | 2,6                    | 11                       |
+| 120 Hz          | classic | sin cambios  | 120,5        | 9,1                | 0,9                    | 8                        |
+| 120 Hz          | classic | sin-rejilla  | 120,5        | 9                  | 0,5                    | 0                        |
+| 120 Hz          | classic | sin-blend    | 120,5        | 8,9                | 1,4                    | 13,4                     |
+| 120 Hz          | classic | sin-backdrop | 120,5        | 8,8                | 0,9                    | 8                        |
+| 120 Hz          | classic | sin-capas    | 120,5        | 9                  | 0,5                    | 0                        |
+| 120 Hz          | classic | sin-blur     | 120,5        | 8,8                | 0,9                    | 8                        |
+| 120 Hz          | neon    | sin cambios  | 59,9         | 33,4               | 9,8                    | 3,4                      |
+| 120 Hz          | neon    | sin-rejilla  | 59,9         | 33,3               | 8,9                    | 0                        |
+| 120 Hz          | neon    | sin-blend    | 59,9         | 33,4               | 9,8                    | 3,5                      |
+| 120 Hz          | neon    | sin-backdrop | 59,9         | 26                 | 10,1                   | 3,9                      |
+| 120 Hz          | neon    | sin-capas    | 59,9         | 25                 | 8,9                    | 0                        |
+| 120 Hz          | neon    | sin-blur     | 120,5        | 9,2                | 1,1                    | 8,1                      |
+| 165 Hz          | classic | sin cambios  | 120,5        | 9,3                | 1,0                    | 9,1                      |
+| 165 Hz          | classic | sin-rejilla  | 120,5        | 9,2                | 0,5                    | 0                        |
+| 165 Hz          | classic | sin-blend    | 120,5        | 9,3                | 0,6                    | 15,8                     |
+| 165 Hz          | classic | sin-backdrop | 120,5        | 9,3                | 1,0                    | 8,5                      |
+| 165 Hz          | classic | sin-capas    | 120,5        | 9,3                | 0,5                    | 0                        |
+| 165 Hz          | classic | sin-blur     | 120,5        | 9,2                | 1,1                    | 9,4                      |
+| 165 Hz          | neon    | sin cambios  | 59,9         | 25,4               | 10,0                   | 4,1                      |
+| 165 Hz          | neon    | sin-rejilla  | 59,9         | 25,1               | 9,1                    | 0                        |
+| 165 Hz          | neon    | sin-blend    | 59,9         | 25,1               | 9,9                    | 3,8                      |
+| 165 Hz          | neon    | sin-backdrop | 59,9         | 25,3               | 9,9                    | 3,5                      |
+| 165 Hz          | neon    | sin-capas    | 59,9         | 25,1               | 8,9                    | 0                        |
+| 165 Hz          | neon    | sin-blur     | 59,9         | 17,3               | 1,7                    | 7,5                      |
 
 #### Conclusiones
 
@@ -250,3 +311,48 @@ Chrome no siempre adoptó la frecuencia de la pantalla pedida: los FPS medianos 
 - **No confirmados:** `mix-blend-mode` y `backdrop-filter` (resultados sin un patrón estable), tamaño del canvas (`devicePixelRatio` 2 en vez de 3 no mejora el coste de GPU) y script del motor (6 % del tiempo o menos).
 - **Sin reproducir:** la lentitud con `classic` y `retro`. Dev y producción van parecido, y `classic` rinde igual antes y después de las skins.
 - **Límites:** CPU 4x no ralentiza la GPU, y 390×844 emulado no equivale a un móvil real. No se midió la pausa.
+
+### Paso 6: después de los canvas auxiliares (producción, 30 s)
+
+Incluye los pasos 2, 3 y 5 (solo la pausa). El paso 4 se omitió: limitar el `devicePixelRatio` no mejoró el coste de GPU. Del paso 5 se omitió la lista de objetos por carril: el script del motor pesa poco.
+
+| Pantalla pedida | Juego   | Skin    | Tamaño   | Entorno | CPU | FPS medianos | Fotograma p95 (ms) | Tecla a fotograma p95 (ms) |
+| --------------- | ------- | ------- | -------- | ------- | --- | ------------ | ------------------ | -------------------------- |
+| 60 Hz           | RANARIA | classic | 1440×900 | prod    | 1x  | 59,9         | 17,4               | 33,2                       |
+| 60 Hz           | RANARIA | classic | 1440×900 | prod    | 4x  | 59,9         | 17,5               | 34                         |
+| 60 Hz           | RANARIA | classic | 390×844  | prod    | 1x  | 59,9         | 17,6               | 32,3                       |
+| 60 Hz           | RANARIA | classic | 390×844  | prod    | 4x  | 59,9         | 17,5               | 33,8                       |
+| 60 Hz           | RANARIA | neon    | 1440×900 | prod    | 1x  | 59,9         | 17,6               | 33,9                       |
+| 60 Hz           | RANARIA | neon    | 1440×900 | prod    | 4x  | 59,9         | 17,5               | 33,7                       |
+| 60 Hz           | RANARIA | neon    | 390×844  | prod    | 1x  | 59,9         | 17,5               | 33,1                       |
+| 60 Hz           | RANARIA | neon    | 390×844  | prod    | 4x  | 59,9         | 17,5               | 33,8                       |
+| 60 Hz           | RANARIA | retro   | 1440×900 | prod    | 1x  | 59,9         | 17,5               | 32,9                       |
+| 60 Hz           | RANARIA | retro   | 1440×900 | prod    | 4x  | 59,9         | 17,7               | 33,3                       |
+| 60 Hz           | RANARIA | retro   | 390×844  | prod    | 1x  | 59,9         | 17,6               | 32                         |
+| 60 Hz           | RANARIA | retro   | 390×844  | prod    | 4x  | 59,9         | 17,5               | 33,7                       |
+| 120 Hz          | RANARIA | classic | 1440×900 | prod    | 1x  | 120,5        | 9                  | 16,5                       |
+| 120 Hz          | RANARIA | classic | 1440×900 | prod    | 4x  | 61           | 17,5               | 32,5                       |
+| 120 Hz          | RANARIA | classic | 390×844  | prod    | 1x  | 120,5        | 9,1                | 16,8                       |
+| 120 Hz          | RANARIA | classic | 390×844  | prod    | 4x  | 120,5        | 9,1                | 16,9                       |
+| 120 Hz          | RANARIA | neon    | 1440×900 | prod    | 1x  | 120,5        | 9,1                | 16,8                       |
+| 120 Hz          | RANARIA | neon    | 1440×900 | prod    | 4x  | 120,5        | 9,2                | 17                         |
+| 120 Hz          | RANARIA | neon    | 390×844  | prod    | 1x  | 120,5        | 9,1                | 17,2                       |
+| 120 Hz          | RANARIA | neon    | 390×844  | prod    | 4x  | 120,5        | 9,1                | 16,8                       |
+| 120 Hz          | RANARIA | retro   | 1440×900 | prod    | 1x  | 120,5        | 9,1                | 16,8                       |
+| 120 Hz          | RANARIA | retro   | 1440×900 | prod    | 4x  | 120,5        | 9,2                | 16,5                       |
+| 120 Hz          | RANARIA | retro   | 390×844  | prod    | 1x  | 120,5        | 9,1                | 16,2                       |
+| 120 Hz          | RANARIA | retro   | 390×844  | prod    | 4x  | 120,5        | 9,2                | 16,4                       |
+| 165 Hz          | RANARIA | classic | 1440×900 | prod    | 1x  | 163,9        | 6,5                | 12,7                       |
+| 165 Hz          | RANARIA | classic | 1440×900 | prod    | 4x  | 166,7        | 6,8                | 12,8                       |
+| 165 Hz          | RANARIA | classic | 390×844  | prod    | 1x  | 163,9        | 6,6                | 12,5                       |
+| 165 Hz          | RANARIA | classic | 390×844  | prod    | 4x  | 166,7        | 6,7                | 12,7                       |
+| 165 Hz          | RANARIA | neon    | 1440×900 | prod    | 1x  | 163,9        | 6,5                | 12,5                       |
+| 165 Hz          | RANARIA | neon    | 1440×900 | prod    | 4x  | 166,7        | 6,7                | 12,6                       |
+| 165 Hz          | RANARIA | neon    | 390×844  | prod    | 1x  | 163,9        | 6,6                | 12,1                       |
+| 165 Hz          | RANARIA | neon    | 390×844  | prod    | 4x  | 166,7        | 6,7                | 12,5                       |
+| 165 Hz          | RANARIA | retro   | 1440×900 | prod    | 1x  | 163,9        | 6,5                | 12,5                       |
+| 165 Hz          | RANARIA | retro   | 1440×900 | prod    | 4x  | 166,7        | 6,7                | 12,7                       |
+| 165 Hz          | RANARIA | retro   | 390×844  | prod    | 1x  | 163,9        | 6,6                | 12,3                       |
+| 165 Hz          | RANARIA | retro   | 390×844  | prod    | 4x  | 166,7        | 6,7                | 12,9                       |
+
+En `neon`, la GPU por fotograma bajó de unos 10 ms a entre 0,8 y 1,7 ms.

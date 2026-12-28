@@ -3,7 +3,12 @@ import { toggleMute } from "@/lib/caida/audio";
 import type { EngineCallbacks, GameEngine, GameStats } from "@/lib/engine";
 import { playSound, unlockAudio } from "@/lib/ranaria/audio";
 import * as L from "@/lib/ranaria/levels";
-import { resolveSkin, type Art, type ColorName } from "@/lib/ranaria/skins";
+import {
+  createSprites,
+  resolveSkin,
+  type Art,
+  type ColorName,
+} from "@/lib/ranaria/skins";
 // Variable CSS de cada color y su respaldo si falta.
 const COLOR_VARS = {
   cyan: ["--cyan", "#00f5ff"],
@@ -43,6 +48,7 @@ const EXTRA_LIFE_LEVELS = [4, 8];
 const FROG_BOX = 24;
 const VEHICLE_H = 32;
 const LOG_H = 30;
+const PAD_BOX = 40; // lado que ocupa un nenúfar con su rana
 const LOG_TOLERANCE = 6;
 const SINK_CYCLE = 5.5; // s: a flote, parpadeo y sumergido
 const SINK_BLINK_AT = 3;
@@ -137,6 +143,9 @@ export function createRanaria(
     resolveSkin(canvas.closest<HTMLElement>("[data-skin]")?.dataset.skin);
   let skin = readSkin();
   const art: Art = { ctx, colors, font, glow: 1, time: 0 };
+  const sprites = createSprites();
+  const backdrop = document.createElement("canvas");
+  let backdropKey = ""; // skin y tamaño con los que se pintaron los auxiliares
   let state: State = "over";
   let stateTime = 0; // s que le quedan al estado
   let score = 0;
@@ -525,7 +534,12 @@ export function createRanaria(
           Math.floor(sinkTime(lane.row) / SINK_BLINK_STEP) % 2 === 1;
         let look: "float" | "blink" | "under" = blinking ? "blink" : "float";
         if (isUnder(lane.row, i)) look = "under";
-        skin.drawLog(art, x, y, length, LOG_H, look);
+        // Retro se mueve a saltos de píxel lógico.
+        const left = skin.id === "retro" ? Math.round(x) : x;
+        const key = `log:${length}:${look}`;
+        sprites.stamp(art, key, left, y, length, LOG_H, (a) =>
+          skin.drawLog(a, 0, 0, length, LOG_H, look),
+        );
       });
     }
   }
@@ -541,8 +555,14 @@ export function createRanaria(
   function drawVehicles() {
     for (const lane of L.ROAD_LANES) {
       const color = lane.color.slice(2) as ColorName;
-      for (const x of laneObjects(lane))
-        drawVehicle(x, lane, lane.length, color);
+      const key = `vehicle:${lane.length}:${lane.dir}:${color}`;
+      const y = rowCenter(lane.row) - VEHICLE_H / 2;
+      for (const x of laneObjects(lane)) {
+        const left = skin.id === "retro" ? Math.round(x) : x;
+        sprites.stamp(art, key, left, y, lane.length, VEHICLE_H, (a) =>
+          skin.drawVehicle(a, 0, 0, lane.length, VEHICLE_H, lane.dir, color),
+        );
+      }
     }
   }
   // Flecha parpadeante en el borde de entrada y, después, el vehículo de emergencia.
@@ -562,8 +582,20 @@ export function createRanaria(
     if (state === "cleared" && Math.floor(stateTime / 0.15) % 2 === 1) return;
     const y = rowCenter(L.ROW_PADS);
     L.PADS.forEach((x, i) => {
-      skin.drawPad(art, x, y, pads[i]);
-      if (pads[i]) skin.drawFrog(art, x, y, DOWN, 0.85, false);
+      const taken = pads[i];
+      const half = PAD_BOX / 2;
+      sprites.stamp(
+        art,
+        `pad:${taken}`,
+        x - half,
+        y - half,
+        PAD_BOX,
+        PAD_BOX,
+        (a) => {
+          skin.drawPad(a, half, half, taken);
+          if (taken) skin.drawFrog(a, half, half, DOWN, 0.85, false);
+        },
+      );
     });
   }
   // Valor del bote, que sube sobre la rana tras un roce.
@@ -602,22 +634,41 @@ export function createRanaria(
         : 1;
     skin.drawFrog(art, frog.x, frogY(), frog.facing, scale, flashTime > 0);
   }
+  // El fondo entero, con sus bordes luminosos, a la medida del canvas.
+  function paintBackdrop(view: ReturnType<typeof viewport>) {
+    backdrop.width = canvas.width;
+    backdrop.height = canvas.height;
+    const target = backdrop.getContext("2d");
+    if (!target) return;
+    target.fillStyle = skin.background;
+    target.fillRect(0, 0, backdrop.width, backdrop.height);
+    target.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
+    target.beginPath();
+    target.rect(0, 0, L.WORLD_W, L.WORLD_H);
+    target.clip();
+    skin.drawBackground({ ...art, ctx: target });
+  }
   function draw() {
     drawnWidth = canvas.width;
     drawnHeight = canvas.height;
+    if (!canvas.width || !canvas.height) return;
     const view = viewport();
     art.glow = view.scale;
     art.time = laneTime;
+    const key = `${skin.id}:${canvas.width}x${canvas.height}`;
+    if (key !== backdropKey) {
+      backdropKey = key;
+      sprites.clear();
+      paintBackdrop(view);
+    }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = skin.background;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(backdrop, 0, 0);
     ctx.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
     // Los objetos entran y salen fuera de la vista.
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, 0, L.WORLD_W, L.WORLD_H);
     ctx.clip();
-    skin.drawBackground(art);
     drawPads();
     drawFirefly();
     drawLogs();

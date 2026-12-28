@@ -724,6 +724,50 @@ const retro: Skin = {
     }
   },
 };
+// Margen lógico alrededor de cada dibujo para que el brillo no se recorte.
+const GLOW_MARGIN = 32;
+// Dibujos que no cambian: se pintan una vez en un canvas auxiliar, con su brillo,
+// y se copian en cada fotograma. Hay que vaciarlos al cambiar de tamaño o de skin.
+export function createSprites() {
+  const sprites = new Map<string, HTMLCanvasElement>();
+  return {
+    clear: () => sprites.clear(),
+    // Copia en (x, y), esquina superior izquierda, el dibujo `key` de width×height.
+    stamp(
+      art: Art,
+      key: string,
+      x: number,
+      y: number,
+      width: number,
+      height: number,
+      paint: (art: Art) => void,
+    ) {
+      const { ctx, glow } = art;
+      const margin = Math.ceil(GLOW_MARGIN * glow);
+      let sprite = sprites.get(key);
+      if (!sprite) {
+        sprite = document.createElement("canvas");
+        sprite.width = Math.ceil(width * glow) + margin * 2;
+        sprite.height = Math.ceil(height * glow) + margin * 2;
+        const target = sprite.getContext("2d");
+        if (!target) return;
+        target.setTransform(glow, 0, 0, glow, margin, margin);
+        paint({ ...art, ctx: target });
+        sprites.set(key, sprite);
+      }
+      // En píxeles reales enteros, para que la copia no salga borrosa.
+      const view = ctx.getTransform();
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(
+        sprite,
+        Math.round(view.e + x * glow) - margin,
+        Math.round(view.f + y * glow) - margin,
+      );
+      ctx.restore();
+    },
+  };
+}
 export const SKINS: Record<SkinId, Skin> = { classic, neon, retro };
 export const SKIN_LIST = Object.values(SKINS);
 export const resolveSkin = (id: string | undefined): Skin =>

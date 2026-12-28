@@ -167,6 +167,9 @@ export function createRanaria(
   let lastTime: number | null = null;
   let accumulator = 0;
   let sentStats: GameStats | null = null;
+  // Lo último pintado; 0 obliga a repintar.
+  let drawnWidth = 0;
+  let drawnHeight = 0;
   // ── Partida ─────────────────────────────────────────────────────────────────
   const config = () => L.LEVELS[level - 1];
   function spawnFrog(): Frog {
@@ -600,6 +603,8 @@ export function createRanaria(
     skin.drawFrog(art, frog.x, frogY(), frog.facing, scale, flashTime > 0);
   }
   function draw() {
+    drawnWidth = canvas.width;
+    drawnHeight = canvas.height;
     const view = viewport();
     art.glow = view.scale;
     art.time = laneTime;
@@ -663,7 +668,7 @@ export function createRanaria(
     sentStats = { score, lives, level };
     callbacks.onStats(sentStats);
   }
-  // En pausa se sigue dibujando: redimensionar el canvas lo borra.
+  // En pausa solo se repinta si cambia el tamaño, que borra el canvas, o la skin.
   function loop(ts: number) {
     frame = requestAnimationFrame(loop);
     const dt = lastTime === null ? 0 : Math.min((ts - lastTime) / 1000, MAX_DT);
@@ -676,7 +681,9 @@ export function createRanaria(
         accumulator -= STEP;
       }
     }
-    draw();
+    const resized =
+      canvas.width !== drawnWidth || canvas.height !== drawnHeight;
+    if (!paused || resized) draw();
     emitStats();
     if (!wasOver && state === "over") {
       callbacks.onGameOver(score, won ? { won: true, text: "" } : undefined);
@@ -698,6 +705,7 @@ export function createRanaria(
       running = true;
       paused = false;
       sentStats = null;
+      drawnWidth = 0;
       emitStats();
       frame = requestAnimationFrame(loop);
     },
@@ -711,6 +719,7 @@ export function createRanaria(
     },
     refreshTheme() {
       skin = readSkin();
+      drawnWidth = 0;
     },
     destroy() {
       stopLoop();

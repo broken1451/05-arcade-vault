@@ -28,8 +28,9 @@ The project is spec-driven: every feature has a numbered spec in `specs/`.
 - `/spec`: write a spec for a feature.
 - `/nuevo-juego <reference folder or idea>`: write the spec for a new playable game (project's own skill). It writes no code.
 - `/spec-impl <NN-slug>`: implement an approved spec step by step. Per `specs/.spec-config.yml`, it creates the `spec-NN-slug` branch automatically and does not commit.
+- `/spec-impl-game <NN-slug>`: implement an approved game spec by following `/spec-impl`, then run `skin-designer` and `mobile-porter` on that game, one after the other (project's own skill).
 
-All three can only be started by the user. Skills live in `.agents/skills/`; `.claude/skills/` only holds symlinks to them. `spec` and `spec-impl` come from `Klerith/fernando-skills`, and `frontend-design` from `anthropics/skills` (`skills-lock.json`).
+All four can only be started by the user. Skills live in `.agents/skills/`; `.claude/skills/` only holds symlinks to them. `spec` and `spec-impl` come from `Klerith/fernando-skills`, and `frontend-design` from `anthropics/skills` (`skills-lock.json`).
 
 ## Agents
 

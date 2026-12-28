@@ -9,11 +9,13 @@ import { CaidaOptions } from "@/components/games/caida-options";
 import { SkinPicker } from "@/components/games/skin-picker";
 import { SKIN_LIST as AST_SKINS } from "@/lib/asteroids/skins";
 import { SKIN_LIST as BB_SKINS } from "@/lib/bloque-buster/skins";
+import { SKIN_LIST as RAN_SKINS } from "@/lib/ranaria/skins";
 import { SKIN_LIST as SERP_SKINS } from "@/lib/serpentina/skins";
 import {
   START_LEVELS,
   useAsteroidesSkin,
   useBloqueBusterSkin,
+  useRanariaSkin,
   useSerpentinaSkin,
   useLang,
   useScreenTheme,
@@ -46,10 +48,13 @@ export function GamePlayer({ game }: { game: Game }) {
   const hasBbSkins = game.id === "bloque-buster";
   const [serpSkin, setSerpSkin] = useSerpentinaSkin();
   const hasSerpSkins = game.id === "serpentina";
+  const [ranSkin, setRanSkin] = useRanariaSkin();
+  const hasRanSkins = game.id === "ranaria";
   let skin: string = caidaSkin;
   if (hasAstSkins) skin = astSkin;
   else if (hasBbSkins) skin = bbSkin;
   else if (hasSerpSkins) skin = serpSkin;
+  else if (hasRanSkins) skin = ranSkin;
   const [startLevel, setStartLevel] = useStartLevel();
   const theme = real?.extras ? savedTheme : "neon";
   const [challenge, setChallenge] = useState<GameOptions["challenge"]>(null);
@@ -218,19 +223,46 @@ export function GamePlayer({ game }: { game: Game }) {
         />
       )}
       {hasAstSkins && (
-        <SkinPicker value={astSkin} options={AST_SKINS} onChange={(id) => setAstSkin(id as typeof astSkin)} />
+        <SkinPicker
+          value={astSkin}
+          options={AST_SKINS}
+          onChange={(id) => setAstSkin(id as typeof astSkin)}
+        />
       )}
       {hasBbSkins && (
-        <SkinPicker value={bbSkin} options={BB_SKINS} onChange={(id) => setBbSkin(id as typeof bbSkin)} />
+        <SkinPicker
+          value={bbSkin}
+          options={BB_SKINS}
+          onChange={(id) => setBbSkin(id as typeof bbSkin)}
+        />
       )}
       {hasSerpSkins && (
-        <SkinPicker value={serpSkin} options={SERP_SKINS} onChange={(id) => setSerpSkin(id as typeof serpSkin)} />
+        <SkinPicker
+          value={serpSkin}
+          options={SERP_SKINS}
+          onChange={(id) => setSerpSkin(id as typeof serpSkin)}
+        />
+      )}
+      {hasRanSkins && (
+        <SkinPicker
+          value={ranSkin}
+          options={RAN_SKINS}
+          onChange={(id) => setRanSkin(id as typeof ranSkin)}
+        />
       )}
       <div className="crt">
         <div
           className="crt-screen"
           data-theme={theme}
-          data-skin={real?.extras || hasAstSkins || hasBbSkins || hasSerpSkins ? skin : undefined}
+          data-skin={
+            real?.extras ||
+            hasAstSkins ||
+            hasBbSkins ||
+            hasSerpSkins ||
+            hasRanSkins
+              ? skin
+              : undefined
+          }
         >
           {real && texts && !started ? (
             <GameStart
@@ -282,7 +314,18 @@ export function GamePlayer({ game }: { game: Game }) {
                       letterSpacing: "0.16em",
                     }}
                   >
-                    {real ? t.player.pauseHintReal : t.player.pauseHintSim}
+                    {real ? (
+                      <>
+                        <span className="prompt-keys">
+                          {t.player.pauseHintReal}
+                        </span>
+                        <span className="prompt-touch">
+                          {t.touch.pauseHint}
+                        </span>
+                      </>
+                    ) : (
+                      t.player.pauseHintSim
+                    )}
                   </div>
                 ) : showControls && texts ? (
                   <>
@@ -372,9 +415,7 @@ export function GamePlayer({ game }: { game: Game }) {
                 {outcome?.text ?? t.player.challengeAbandoned}
               </div>
             ) : !game.hasLeaderboard ? (
-              <div className="mono modal-note">
-                {t.player.noLeaderboard}
-              </div>
+              <div className="mono modal-note">{t.player.noLeaderboard}</div>
             ) : save === "saved" ? (
               <div className="toast-saved">{t.player.saved}</div>
             ) : (

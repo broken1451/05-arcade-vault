@@ -3,6 +3,7 @@ import { toggleMute } from "@/lib/caida/audio";
 import type { EngineCallbacks, GameEngine, GameStats } from "@/lib/engine";
 import { playSound, unlockAudio } from "@/lib/ranaria/audio";
 import * as L from "@/lib/ranaria/levels";
+import { resolveSkin, type Art, type ColorName } from "@/lib/ranaria/skins";
 // Variable CSS de cada color y su respaldo si falta.
 const COLOR_VARS = {
   cyan: ["--cyan", "#00f5ff"],
@@ -15,8 +16,7 @@ const COLOR_VARS = {
   orange: ["--orange", "#ff8a00"],
   ink: ["--ink", "#e6e9ff"],
   inkFaint: ["--ink-faint", "#4a4f70"],
-} as const;
-type ColorName = keyof typeof COLOR_VARS;
+} as const satisfies Record<ColorName, readonly [string, string]>;
 const STEP = 1 / 120; // s, paso fijo de la simulación
 const MAX_DT = 0.05; // s
 const HOP_TIME = 0.12;
@@ -132,6 +132,11 @@ export function createRanaria(
     ]),
   ) as Record<ColorName, string>;
   const font = styles.getPropertyValue("--pixel").trim() || "monospace";
+  // El skin activo viene del `data-skin` de la pantalla que contiene el canvas.
+  const readSkin = () =>
+    resolveSkin(canvas.closest<HTMLElement>("[data-skin]")?.dataset.skin);
+  let skin = readSkin();
+  const art: Art = { ctx, colors, font, glow: 1, time: 0 };
   let state: State = "over";
   let stateTime = 0; // s que le quedan al estado
   let score = 0;
@@ -147,7 +152,7 @@ export function createRanaria(
   let fireflyWait = FIREFLY_EVERY; // s hasta la siguiente luciérnaga
   let frog: Frog = spawnFrog();
   let pending: Jump | null = null;
-  let deathColor: ColorName = "red";
+  let deathWater = false;
   let deathY = 0; // dónde murió, también a mitad de un salto
   let bestRow = L.ROW_START; // fila más alta puntuada; sobrevive a la muerte
   let bonus = 0; // bote de la rana
@@ -214,10 +219,10 @@ export function createRanaria(
     chargeGrazes = 0;
     loadLevel(L.START_LEVEL);
   }
-  function die(color: ColorName) {
+  function die(color: "red" | "cyan") {
     lives--;
-    deathColor = color;
-    playSound(color === "cyan" ? "chapuzon" : "atropello");
+    deathWater = color === "cyan";
+    playSound(deathWater ? "chapuzon" : "atropello");
     pending = null;
     deathY = frogY(); // antes de cortar el salto
     frog.hop = null;
@@ -506,70 +511,18 @@ export function createRanaria(
       y: (canvas.height - L.WORLD_H * scale) / 2,
     };
   }
-  function fillBand(
-    color: ColorName,
-    alpha: number,
-    row: number,
-    rows: number,
-  ) {
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = colors[color];
-    ctx.fillRect(0, row * L.TILE, L.WORLD_W, rows * L.TILE);
-    ctx.globalAlpha = 1;
-  }
-  function roundRect(x: number, y: number, w: number, h: number, r: number) {
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, r);
-    ctx.fill();
-  }
-  function drawBackground() {
-    fillBand("violet", 0.25, L.ROW_PADS, 1);
-    fillBand(
-      "blue",
-      0.25,
-      L.ROW_RIVER_TOP,
-      L.ROW_RIVER_BOTTOM - L.ROW_RIVER_TOP + 1,
-    );
-    fillBand("violet", 0.25, L.ROW_MEDIAN, 1);
-    fillBand("violet", 0.25, L.ROW_START, 1);
-    ctx.strokeStyle = colors.inkFaint;
-    ctx.lineWidth = 2;
-    ctx.setLineDash([20, 20]);
-    for (let row = L.ROW_ROAD_TOP + 1; row <= L.ROW_ROAD_BOTTOM; row++) {
-      ctx.beginPath();
-      ctx.moveTo(0, row * L.TILE);
-      ctx.lineTo(L.WORLD_W, row * L.TILE);
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
-  }
   function drawLogs() {
     for (const lane of L.RIVER_LANES) {
       const length = logLength(lane);
       const y = rowCenter(lane.row) - LOG_H / 2;
       laneObjects(lane).forEach((x, i) => {
-        if (isUnder(lane.row, i)) {
-          // Sumergido: solo el contorno.
-          ctx.globalAlpha = 0.2;
-          ctx.strokeStyle = colors.orange;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.roundRect(x, y, length, LOG_H, LOG_H / 2);
-          ctx.stroke();
-          ctx.globalAlpha = 1;
-          return;
-        }
         const blinking =
           isSinker(lane.row, i) &&
           sinkTime(lane.row) >= SINK_BLINK_AT &&
           Math.floor(sinkTime(lane.row) / SINK_BLINK_STEP) % 2 === 1;
-        ctx.globalAlpha = blinking ? 0.3 : 0.7;
-        ctx.fillStyle = colors.orange;
-        roundRect(x, y, length, LOG_H, LOG_H / 2);
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = "#000";
-        ctx.fillRect(x + length * 0.2, y + 8, length * 0.3, 2);
-        ctx.fillRect(x + length * 0.5, y + 19, length * 0.3, 2);
+        let look: "float" | "blink" | "under" = blinking ? "blink" : "float";
+        if (isUnder(lane.row, i)) look = "under";
+        skin.drawLog(art, x, y, length, LOG_H, look);
       });
     }
   }
@@ -577,159 +530,81 @@ export function createRanaria(
     x: number,
     lane: L.RoadLane,
     length: number,
-    color: ColorName,
-    lights: ColorName,
+    color: ColorName | null,
   ) {
     const y = rowCenter(lane.row) - VEHICLE_H / 2;
-    ctx.fillStyle = colors[color];
-    roundRect(x, y, length, VEHICLE_H, 8);
-    // Faros en el lado de avance.
-    const front = lane.dir === 1 ? x + length - 7 : x + 3;
-    ctx.fillStyle = colors[lights];
-    ctx.fillRect(front, y + 5, 4, 6);
-    ctx.fillRect(front, y + VEHICLE_H - 11, 4, 6);
+    skin.drawVehicle(art, x, y, length, VEHICLE_H, lane.dir, color);
   }
   function drawVehicles() {
     for (const lane of L.ROAD_LANES) {
       const color = lane.color.slice(2) as ColorName;
       for (const x of laneObjects(lane))
-        drawVehicle(x, lane, lane.length, color, "ink");
+        drawVehicle(x, lane, lane.length, color);
     }
   }
-  // Flecha parpadeante en el borde de entrada y, después, el vehículo blanco.
+  // Flecha parpadeante en el borde de entrada y, después, el vehículo de emergencia.
   function drawSiren() {
     if (!siren) return;
     const { lane, warning, x } = siren;
     if (warning === 0) {
-      drawVehicle(x, lane, SIREN_LENGTH, "ink", "red");
+      drawVehicle(x, lane, SIREN_LENGTH, null);
       return;
     }
     if (Math.floor(warning / SIREN_BLINK_STEP) % 2 === 0) return;
     const edge = lane.dir === 1 ? 4 : L.WORLD_W - 4;
-    const y = rowCenter(lane.row);
-    ctx.fillStyle = colors.ink;
-    ctx.beginPath();
-    ctx.moveTo(edge + lane.dir * 24, y);
-    ctx.lineTo(edge, y - 14);
-    ctx.lineTo(edge, y + 14);
-    ctx.closePath();
-    ctx.fill();
-  }
-  // Rombo redondeado de 28 px con los ojos hacia donde mira.
-  function drawFrog(
-    x: number,
-    y: number,
-    facing: Jump,
-    scale = 1,
-    color: ColorName = "green",
-  ) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(scale, scale);
-    ctx.rotate(Math.PI / 4);
-    ctx.beginPath();
-    ctx.roundRect(-11, -11, 22, 22, 5);
-    ctx.fillStyle = colors[color];
-    ctx.fill();
-    ctx.strokeStyle = "#000";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.rotate(-Math.PI / 4);
-    ctx.fillStyle = colors.ink;
-    for (const side of [-5, 5]) {
-      // `side` separa los ojos en perpendicular a la mirada.
-      const ex = facing.dx * 6 - facing.dy * side;
-      const ey = facing.dy * 6 + facing.dx * side;
-      ctx.beginPath();
-      ctx.arc(ex, ey, 3, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
+    skin.drawWarning(art, edge, rowCenter(lane.row), lane.dir);
   }
   function drawPads() {
     // Con el nivel completado, parpadean.
     if (state === "cleared" && Math.floor(stateTime / 0.15) % 2 === 1) return;
     const y = rowCenter(L.ROW_PADS);
     L.PADS.forEach((x, i) => {
-      ctx.fillStyle = colors.green;
-      ctx.globalAlpha = pads[i] ? 0.4 : 1;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.arc(x, y, 18, -Math.PI / 3, -Math.PI / 3 + Math.PI * 1.75);
-      ctx.closePath();
-      ctx.fill();
-      ctx.globalAlpha = 1;
-      if (pads[i]) drawFrog(x, y, DOWN, 0.85);
+      skin.drawPad(art, x, y, pads[i]);
+      if (pads[i]) skin.drawFrog(art, x, y, DOWN, 0.85, false);
     });
   }
   // Valor del bote, que sube sobre la rana tras un roce.
   function drawBonus() {
     if (popupTime === 0) return;
     const rise = (1 - popupTime / POPUP_TIME) * 14;
-    ctx.fillStyle = colors.yellow;
-    ctx.font = `12px ${font}`;
-    ctx.textAlign = "center";
-    ctx.fillText(String(bonus), frog.x, frogY() - 20 - rise);
+    skin.drawBonus(art, bonus, frog.x, frogY() - 20 - rise);
   }
   // Punto que late sobre su nenúfar.
   function drawFirefly() {
     if (!firefly) return;
-    ctx.fillStyle = colors.yellow;
-    ctx.beginPath();
     const radius = 7 + 3 * Math.sin(laneTime * Math.PI * 4);
-    ctx.arc(L.PADS[firefly.pad], rowCenter(L.ROW_PADS), radius, 0, Math.PI * 2);
-    ctx.fill();
+    skin.drawFirefly(art, L.PADS[firefly.pad], rowCenter(L.ROW_PADS), radius);
   }
   function drawDeath() {
     const progress = 1 - Math.max(0, stateTime) / DEATH_TIME;
-    ctx.globalAlpha = 1 - progress * 0.7;
-    ctx.strokeStyle = colors[deathColor];
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(frog.x, deathY, 6 + progress * 30, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
+    skin.drawDeath(art, frog.x, deathY, progress, deathWater);
   }
   // Un rombo por carga, relleno si está disponible.
   function drawCharges() {
     const y = rowCenter(L.ROW_HUD);
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = colors.green;
-    ctx.fillStyle = colors.green;
-    for (let i = 0; i < MAX_CHARGES; i++) {
-      const x = 30 + i * 30;
-      ctx.beginPath();
-      ctx.moveTo(x, y - 10);
-      ctx.lineTo(x + 10, y);
-      ctx.lineTo(x, y + 10);
-      ctx.lineTo(x - 10, y);
-      ctx.closePath();
-      if (i < charges) ctx.fill();
-      ctx.stroke();
-    }
+    for (let i = 0; i < MAX_CHARGES; i++)
+      skin.drawCharge(art, 30 + i * 30, y, i < charges);
   }
   function drawTimeBar() {
     const y = L.ROW_HUD * L.TILE + (L.TILE - BAR_H) / 2;
-    ctx.globalAlpha = 0.25;
-    ctx.fillStyle = colors.inkFaint;
-    ctx.fillRect(BAR_X, y, BAR_W, BAR_H);
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = timeLeft < TIME_WARNING ? colors.red : colors.green;
-    ctx.fillRect(BAR_X, y, (BAR_W * timeLeft) / config().time, BAR_H);
+    const fraction = timeLeft / config().time;
+    const low = timeLeft < TIME_WARNING;
+    skin.drawTimeBar(art, BAR_X, y, BAR_W, BAR_H, fraction, low);
   }
   function drawLiveFrog() {
     if (state !== "play") return;
-    const color = flashTime > 0 ? "yellow" : "green";
     const scale =
       frog.hop?.jump.dy === -2
         ? 1 + LEAP_SCALE * Math.sin(Math.PI * hopProgress())
         : 1;
-    drawFrog(frog.x, frogY(), frog.facing, scale, color);
+    skin.drawFrog(art, frog.x, frogY(), frog.facing, scale, flashTime > 0);
   }
   function draw() {
     const view = viewport();
+    art.glow = view.scale;
+    art.time = laneTime;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = "#000";
+    ctx.fillStyle = skin.background;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
     // Los objetos entran y salen fuera de la vista.
@@ -737,7 +612,7 @@ export function createRanaria(
     ctx.beginPath();
     ctx.rect(0, 0, L.WORLD_W, L.WORLD_H);
     ctx.clip();
-    drawBackground();
+    skin.drawBackground(art);
     drawPads();
     drawFirefly();
     drawLogs();
@@ -833,6 +708,9 @@ export function createRanaria(
     resume() {
       paused = false;
       pending = null;
+    },
+    refreshTheme() {
+      skin = readSkin();
     },
     destroy() {
       stopLoop();

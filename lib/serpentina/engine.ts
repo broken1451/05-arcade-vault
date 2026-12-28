@@ -70,7 +70,15 @@ export function createSerpentina(
   const MAGENTA = color("--magenta", "#ff006e");
   const sheet = new Image();
   let sheetFailed = false;
+  // En pausa solo se repinta si algo cambia el dibujo: imagen, skin o tamaño.
+  let dirty = true;
+  let drawnWidth = 0;
+  let drawnHeight = 0;
+  sheet.onload = () => {
+    dirty = true;
+  };
   sheet.onerror = () => {
+    dirty = true;
     sheetFailed = true; // la fruta se dibuja como círculo y el juego sigue
     console.error("No se pudo cargar el spritesheet de frutas");
   };
@@ -453,6 +461,9 @@ export function createSerpentina(
     ctx.restore();
   }
   function draw() {
+    dirty = false;
+    drawnWidth = canvas.width;
+    drawnHeight = canvas.height;
     const view = viewport();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = skin.background;
@@ -499,13 +510,15 @@ export function createSerpentina(
     sentStats = stats;
     callbacks.onStats(stats);
   }
-  // En pausa se sigue dibujando: redimensionar el canvas lo borra.
+  // En pausa no se redibuja, salvo que cambie el dibujo o el tamaño (que borra el canvas).
   function loop(ts: number) {
     frame = requestAnimationFrame(loop);
     const dt = lastTime === null ? 0 : Math.min((ts - lastTime) / 1000, MAX_DT);
     lastTime = ts;
     if (!paused && sheetSettled()) update(dt);
-    draw();
+    const resized =
+      canvas.width !== drawnWidth || canvas.height !== drawnHeight;
+    if (!paused || dirty || resized) draw();
     emitStats();
     if (over && !gameOverSent) {
       gameOverSent = true;
@@ -538,6 +551,7 @@ export function createSerpentina(
     },
     refreshTheme() {
       skin = readSkin();
+      dirty = true;
     },
     destroy() {
       stopLoop();

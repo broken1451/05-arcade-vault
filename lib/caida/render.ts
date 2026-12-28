@@ -1,6 +1,7 @@
 // Dibujo de CAÍDA sobre un mundo lógico de 800 × 600: tablero al centro y paneles a los lados.
 import { ABILITIES, ABILITY_CONFIG } from "@/lib/caida/abilities";
 import { POWERUP_CONFIG, WILD } from "@/lib/caida/powerups";
+import { createSprites } from "@/lib/canvas-sprites";
 import { SKINS, type Skin } from "@/lib/caida/skins";
 import type { Messages } from "@/lib/i18n/dictionary";
 import { COLS, FIRST_SPECIAL, ROWS, type Piece, type View } from "@/lib/caida/types";
@@ -38,6 +39,7 @@ export interface Palette {
   accent: string;
   pixel: string;
   mono: string;
+  sprites: ReturnType<typeof createSprites>; // copias de bloques: se descartan al cambiar de tema o skin
 }
 export function readPalette(canvas: HTMLCanvasElement): Palette {
   const styles = getComputedStyle(canvas);
@@ -59,6 +61,7 @@ export function readPalette(canvas: HTMLCanvasElement): Palette {
     accent: css("--cyan"),
     pixel: css("--pixel"),
     mono: css("--mono"),
+    sprites: createSprites(),
   };
 }
 // `m` son los textos del idioma con el que se creó el motor.
@@ -68,21 +71,30 @@ export function render(ctx: CanvasRenderingContext2D, p: Palette, v: View, scale
   ctx.fillStyle = p.screen;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(scale, 0, 0, scale, (canvas.width - W * scale) / 2, (canvas.height - H * scale) / 2);
-  const block = (x: number, y: number, index: number, size: number, alpha = 1) => {
-    if (!index) return;
+  const cell = (target: CanvasRenderingContext2D, x: number, y: number, index: number, size: number, alpha: number, glow: number) => {
     const color = p.colors[index];
     let fill: string | CanvasGradient = color;
     if (index === WILD) {
-      fill = ctx.createLinearGradient(x, y, x + size, y + size);
+      fill = target.createLinearGradient(x, y, x + size, y + size);
       [5, 2, 4, 1, 3].forEach((n, i, all) => (fill as CanvasGradient).addColorStop(i / (all.length - 1), p.colors[n]));
     }
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    p.skin.drawCell(ctx, { x, y, size, color, fill, special: index >= FIRST_SPECIAL, glow: scale });
-    ctx.restore();
+    target.save();
+    target.globalAlpha = alpha;
+    p.skin.drawCell(target, { x, y, size, color, fill, special: index >= FIRST_SPECIAL, glow });
+    target.restore();
   };
-  const shape = (s: number[][], x: number, y: number, size: number, alpha?: number) =>
-    s.forEach((row, r) => row.forEach((cell, c) => block(x + c * size, y + r * size, cell, size, alpha)));
+  // `fading`: opacidad que cambia en cada fotograma; se aplica al copiar para no guardar una copia por valor.
+  const block = (x: number, y: number, index: number, size: number, alpha = 1, fading = false) => {
+    if (!index) return;
+    if (!p.skin.cached) return cell(ctx, x, y, index, size, alpha, scale);
+    ctx.globalAlpha = fading ? alpha : 1;
+    p.sprites.stamp(ctx, `${index}:${size}:${fading ? 1 : alpha}`, x, y, size, size, size / 2, (target, glow) =>
+      cell(target, 0, 0, index, size, fading ? 1 : alpha, glow),
+    );
+    ctx.globalAlpha = 1;
+  };
+  const shape = (s: number[][], x: number, y: number, size: number, alpha?: number, fading?: boolean) =>
+    s.forEach((row, r) => row.forEach((index, c) => block(x + c * size, y + r * size, index, size, alpha, fading)));
   // Pieza centrada en (cx, cy)
   const centered = (piece: Piece, cx: number, cy: number, size: number, alpha?: number) =>
     shape(piece.shape, cx - (piece.shape[0].length * size) / 2, cy - (piece.shape.length * size) / 2, size, alpha);
@@ -143,7 +155,7 @@ export function render(ctx: CanvasRenderingContext2D, p: Palette, v: View, scale
   }
   ctx.stroke();
   if (!v.hideLocked) shape(v.board, BOARD_X, 0, BLOCK);
-  else if (v.lockFlash > 0) shape(v.board, BOARD_X, 0, BLOCK, (0.6 * v.lockFlash) / 250);
+  else if (v.lockFlash > 0) shape(v.board, BOARD_X, 0, BLOCK, (0.6 * v.lockFlash) / 250, true);
   if (!v.gameOver) {
     const x = BOARD_X + v.current.x * BLOCK;
     shape(v.current.shape, x, v.ghostY * BLOCK, BLOCK, p.skin.ghostAlpha);

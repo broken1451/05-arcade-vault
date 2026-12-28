@@ -110,6 +110,10 @@ export function createCaida(
   let outcome: { won: boolean; text: string } | undefined;
   let sentStats: GameStats | null = null;
   let frame: number | null = null;
+  // En pausa solo se redibuja si algo visible cambió o el canvas cambió de tamaño (eso lo borra).
+  let dirty = true;
+  let drawnWidth = 0;
+  let drawnHeight = 0;
   let lastTime: number | null = null;
   // Teclas pulsadas desde que se (re)anudó: la repetición de una que venía mantenida se ignora.
   const fresh = new Set<string>();
@@ -454,6 +458,7 @@ export function createCaida(
         if (e.code === "Escape") {
           if (abilityMenu) closeAbilityMenu();
           else aim = null;
+          dirty = true;
         }
       }
       return;
@@ -560,6 +565,9 @@ export function createCaida(
     };
   }
   function draw() {
+    dirty = false;
+    drawnWidth = canvas.width;
+    drawnHeight = canvas.height;
     scale = Math.min(canvas.width / W, canvas.height / H);
     render(ctx, palette, view(), scale, m);
   }
@@ -597,13 +605,13 @@ export function createCaida(
       step();
     }
   }
-  // En pausa se sigue dibujando: redimensionar el canvas lo borra.
+  // En pausa no se dibuja de forma continua: solo al pausar, al cambiar de tamaño o de tema y al cargar una fuente.
   function loop(ts: number) {
     frame = requestAnimationFrame(loop);
     const dt = lastTime === null ? 0 : Math.min(ts - lastTime, MAX_DT);
     lastTime = ts;
     if (!paused) update(dt);
-    draw();
+    if (!paused || dirty || canvas.width !== drawnWidth || canvas.height !== drawnHeight) draw();
     emitStats();
     if (gameOver && !gameOverSent) {
       gameOverSent = true;
@@ -615,6 +623,10 @@ export function createCaida(
     frame = null;
     lastTime = null;
   }
+  const repaint = () => {
+    dirty = true;
+  };
+  document.fonts.addEventListener("loadingdone", repaint);
   // En captura: así P y Esc llegan aquí antes que la pausa de la app.
   window.addEventListener("keydown", onKeyDown, true);
   window.addEventListener("keyup", onKeyUp);
@@ -654,6 +666,7 @@ export function createCaida(
     pause() {
       paused = true;
       aim = null;
+      dirty = true;
     },
     resume() {
       paused = false;
@@ -661,10 +674,12 @@ export function createCaida(
     },
     refreshTheme() {
       palette = readPalette(canvas);
+      dirty = true;
     },
     destroy() {
       stopLoop();
       running = false;
+      document.fonts.removeEventListener("loadingdone", repaint);
       window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("keyup", onKeyUp);
       canvas.removeEventListener("mousemove", onMouseMove);

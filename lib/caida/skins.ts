@@ -29,6 +29,7 @@ export interface Cell {
 export interface Skin {
   id: SkinId;
   ghostAlpha: number;
+  cached?: boolean; // el bloque se pinta una vez y se copia (shadowBlur es caro)
   colors: (string | null)[];
   drawCell: (ctx: CanvasRenderingContext2D, cell: Cell) => void;
 }
@@ -60,6 +61,7 @@ export const SKINS: Record<SkinId, Skin> = {
   neon: {
     id: 'neon',
     ghostAlpha: 0.3,
+    cached: true,
     colors: [
       null,
       '#00f6ff', '#fff200', '#d400ff', '#00ff66', '#ff1744', '#2979ff', '#ff9100',

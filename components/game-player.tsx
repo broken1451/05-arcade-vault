@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { GameHud, type GameHudHandle } from "@/components/game-hud";
 import { GameCanvas } from "@/components/games/game-canvas";
 import { GameStart } from "@/components/games/game-start";
 import { getGameText, getRealGame } from "@/components/games/registry";
@@ -9,11 +10,13 @@ import { CaidaOptions } from "@/components/games/caida-options";
 import { SkinPicker } from "@/components/games/skin-picker";
 import { SKIN_LIST as AST_SKINS } from "@/lib/asteroids/skins";
 import { SKIN_LIST as BB_SKINS } from "@/lib/bloque-buster/skins";
+import { SKIN_LIST as RAN_SKINS } from "@/lib/ranaria/skins";
 import { SKIN_LIST as SERP_SKINS } from "@/lib/serpentina/skins";
 import {
   START_LEVELS,
   useAsteroidesSkin,
   useBloqueBusterSkin,
+  useRanariaSkin,
   useSerpentinaSkin,
   useLang,
   useScreenTheme,
@@ -35,8 +38,13 @@ export function GamePlayer({ game }: { game: Game }) {
   const real = getRealGame(game.id); // sin entrada, la arena es simulada
   const texts = getGameText(t, game.id);
   const initialStats: GameStats = { score: 0, ...(real?.hud ?? { lives: 3 }) };
-  const [stats, setStats] = useState(initialStats);
-  const { score, lives, lines } = stats;
+  // Puntos, vidas, líneas y nivel no son estado: los escribe GameHud en sus nodos.
+  const statsRef = useRef(initialStats);
+  const hudRef = useRef<GameHudHandle>(null);
+  const showStats = (next: GameStats) => {
+    statsRef.current = next;
+    hudRef.current?.refresh();
+  };
   const [paused, setPaused] = useState(false);
   const [savedTheme] = useScreenTheme();
   const [caidaSkin] = useSkin();
@@ -46,10 +54,13 @@ export function GamePlayer({ game }: { game: Game }) {
   const hasBbSkins = game.id === "bloque-buster";
   const [serpSkin, setSerpSkin] = useSerpentinaSkin();
   const hasSerpSkins = game.id === "serpentina";
+  const [ranSkin, setRanSkin] = useRanariaSkin();
+  const hasRanSkins = game.id === "ranaria";
   let skin: string = caidaSkin;
   if (hasAstSkins) skin = astSkin;
   else if (hasBbSkins) skin = bbSkin;
   else if (hasSerpSkins) skin = serpSkin;
+  else if (hasRanSkins) skin = ranSkin;
   const [startLevel, setStartLevel] = useStartLevel();
   const theme = real?.extras ? savedTheme : "neon";
   const [challenge, setChallenge] = useState<GameOptions["challenge"]>(null);
@@ -61,7 +72,11 @@ export function GamePlayer({ game }: { game: Game }) {
           challenge.level + 1
         ] && challenge.level + 1
       : undefined;
-  const [over, setOver] = useState(false);
+  // Puntuación final; null mientras se juega.
+  const [over, setOver] = useState<number | null>(null);
+  const isOver = over !== null;
+  // Se fija una sola vez, la acabe el motor o el botón de fin.
+  const finish = (score: number) => setOver((previous) => previous ?? score);
   const [editedName, setEditedName] = useState<string | null>(null);
   const [save, setSave] = useState<"idle" | "saving" | "saved" | "error">(
     "idle",
@@ -72,23 +87,20 @@ export function GamePlayer({ game }: { game: Game }) {
   const [run, setRun] = useState(0); // cambia para remontar el juego real
   const [started, setStarted] = useState(false); // pantalla de inicio superada
   const waiting = real !== undefined && !started;
-  const playing = real !== undefined && started && !over;
+  const playing = real !== undefined && started && !isOver;
   // La sesión se hidrata tras el primer render, así que el nombre se deriva
   // en lugar de copiarse a un estado inicial.
   const name = editedName ?? user?.name.slice(0, 10) ?? t.player.guest;
-  const level = real ? (stats.level ?? 1) : 1 + Math.floor(score / 2500);
   useEffect(() => {
-    if (real || over || paused) return;
-    const t = setInterval(
-      () =>
-        setStats((s) => ({
-          ...s,
-          score: s.score + Math.floor(10 + Math.random() * 90),
-        })),
-      220,
-    );
+    if (real || isOver || paused) return;
+    const t = setInterval(() => {
+      const s = statsRef.current;
+      const score = s.score + Math.floor(10 + Math.random() * 90);
+      statsRef.current = { ...s, score };
+      hudRef.current?.refresh();
+    }, 220);
     return () => clearInterval(t);
-  }, [real, over, paused]);
+  }, [real, isOver, paused]);
   // Pausa con P/Esc y automática al perder el foco; nunca se reanuda sola.
   useEffect(() => {
     if (!playing) return;
@@ -111,9 +123,9 @@ export function GamePlayer({ game }: { game: Game }) {
     };
   }, [playing]);
   const restart = () => {
-    setStats(initialStats);
+    showStats(initialStats);
     setPaused(false);
-    setOver(false);
+    setOver(null);
     pendingSave.current = null;
     setSave("idle");
     setOutcome(undefined);
@@ -131,9 +143,9 @@ export function GamePlayer({ game }: { game: Game }) {
   useLayoutEffect(() => {
     if (!real) return;
     return () => {
-      setStats({ score: 0, ...real.hud });
+      statsRef.current = { score: 0, ...real.hud };
       setPaused(false);
-      setOver(false);
+      setOver(null);
       pendingSave.current = null;
       setSave("idle");
       setOutcome(undefined);
@@ -141,13 +153,13 @@ export function GamePlayer({ game }: { game: Game }) {
     };
   }, [real]);
   const handleSave = async () => {
-    if (pendingSave.current) return;
+    if (pendingSave.current || over === null) return;
     const request = Symbol();
     pendingSave.current = request;
     setSave("saving");
     let result: "saved" | "error" = "saved";
     try {
-      await saveScore(createClient(), { gameId: game.id, name, score });
+      await saveScore(createClient(), { gameId: game.id, name, score: over });
     } catch (error) {
       console.warn("No se pudo guardar la puntuación", error);
       result = "error";
@@ -160,34 +172,14 @@ export function GamePlayer({ game }: { game: Game }) {
   return (
     <div className="av-player fade-in" data-playing={playing || undefined}>
       <div className="player-hud">
-        <div className="hud-stats">
-          <div className="hud-stat hud-name">
-            <div className="l">{t.player.hud.player}</div>
-            <div className="v" style={{ color: "var(--ink)" }}>
-              {name}
-            </div>
-          </div>
-          <div className="hud-stat">
-            <div className="l">{t.player.hud.score}</div>
-            <div className="v">{fmt(score)}</div>
-          </div>
-          {lives !== undefined && (
-            <div className="hud-stat lives">
-              <div className="l">{t.player.hud.lives}</div>
-              <div className="v">{"♥ ".repeat(lives).trim() || "—"}</div>
-            </div>
-          )}
-          {lines !== undefined && (
-            <div className="hud-stat">
-              <div className="l">{t.player.hud.lines}</div>
-              <div className="v">{lines}</div>
-            </div>
-          )}
-          <div className="hud-stat level">
-            <div className="l">{t.player.hud.level}</div>
-            <div className="v">{String(level).padStart(2, "0")}</div>
-          </div>
-        </div>
+        <GameHud
+          ref={hudRef}
+          t={t}
+          name={name}
+          initial={initialStats}
+          statsRef={statsRef}
+          simulated={!real}
+        />
         <div className="hud-actions">
           <button
             type="button"
@@ -201,7 +193,7 @@ export function GamePlayer({ game }: { game: Game }) {
             type="button"
             className="btn magenta"
             disabled={waiting}
-            onClick={() => setOver(true)}
+            onClick={() => finish(statsRef.current.score)}
           >
             {t.player.end}
           </button>
@@ -218,19 +210,46 @@ export function GamePlayer({ game }: { game: Game }) {
         />
       )}
       {hasAstSkins && (
-        <SkinPicker value={astSkin} options={AST_SKINS} onChange={(id) => setAstSkin(id as typeof astSkin)} />
+        <SkinPicker
+          value={astSkin}
+          options={AST_SKINS}
+          onChange={(id) => setAstSkin(id as typeof astSkin)}
+        />
       )}
       {hasBbSkins && (
-        <SkinPicker value={bbSkin} options={BB_SKINS} onChange={(id) => setBbSkin(id as typeof bbSkin)} />
+        <SkinPicker
+          value={bbSkin}
+          options={BB_SKINS}
+          onChange={(id) => setBbSkin(id as typeof bbSkin)}
+        />
       )}
       {hasSerpSkins && (
-        <SkinPicker value={serpSkin} options={SERP_SKINS} onChange={(id) => setSerpSkin(id as typeof serpSkin)} />
+        <SkinPicker
+          value={serpSkin}
+          options={SERP_SKINS}
+          onChange={(id) => setSerpSkin(id as typeof serpSkin)}
+        />
+      )}
+      {hasRanSkins && (
+        <SkinPicker
+          value={ranSkin}
+          options={RAN_SKINS}
+          onChange={(id) => setRanSkin(id as typeof ranSkin)}
+        />
       )}
       <div className="crt">
         <div
           className="crt-screen"
           data-theme={theme}
-          data-skin={real?.extras || hasAstSkins || hasBbSkins || hasSerpSkins ? skin : undefined}
+          data-skin={
+            real?.extras ||
+            hasAstSkins ||
+            hasBbSkins ||
+            hasSerpSkins ||
+            hasRanSkins
+              ? skin
+              : undefined
+          }
         >
           {real && texts && !started ? (
             <GameStart
@@ -244,14 +263,14 @@ export function GamePlayer({ game }: { game: Game }) {
             <GameCanvas
               key={run}
               create={real.create}
-              paused={paused || over}
+              paused={paused || isOver}
               theme={theme}
               skin={skin}
               options={{ startLevel: Number(startLevel), challenge, lang }}
-              onStats={setStats}
-              onGameOver={(_, result) => {
+              onStats={showStats}
+              onGameOver={(finalScore, result) => {
                 setOutcome(result);
-                setOver(true);
+                finish(finalScore);
               }}
             />
           ) : (
@@ -263,7 +282,7 @@ export function GamePlayer({ game }: { game: Game }) {
               <div className="player-ship"></div>
             </div>
           )}
-          {paused && !over && (
+          {paused && !isOver && (
             <div
               className="crt-content"
               style={{ background: "var(--scrim)", zIndex: 5 }}
@@ -282,7 +301,18 @@ export function GamePlayer({ game }: { game: Game }) {
                       letterSpacing: "0.16em",
                     }}
                   >
-                    {real ? t.player.pauseHintReal : t.player.pauseHintSim}
+                    {real ? (
+                      <>
+                        <span className="prompt-keys">
+                          {t.player.pauseHintReal}
+                        </span>
+                        <span className="prompt-touch">
+                          {t.touch.pauseHint}
+                        </span>
+                      </>
+                    ) : (
+                      t.player.pauseHintSim
+                    )}
                   </div>
                 ) : showControls && texts ? (
                   <>
@@ -355,7 +385,7 @@ export function GamePlayer({ game }: { game: Game }) {
           onTogglePause={() => setPaused((p) => !p)}
         />
       )}
-      {over && (
+      {isOver && (
         <div className="modal-bd">
           <div className="modal">
             <h2>
@@ -366,15 +396,13 @@ export function GamePlayer({ game }: { game: Game }) {
                 : t.player.gameOver}
             </h2>
             <div className="final-label">{t.player.finalScore}</div>
-            <div className="final">{fmt(score)}</div>
+            <div className="final">{fmt(over)}</div>
             {challenge ? (
               <div className="mono modal-note">
                 {outcome?.text ?? t.player.challengeAbandoned}
               </div>
             ) : !game.hasLeaderboard ? (
-              <div className="mono modal-note">
-                {t.player.noLeaderboard}
-              </div>
+              <div className="mono modal-note">{t.player.noLeaderboard}</div>
             ) : save === "saved" ? (
               <div className="toast-saved">{t.player.saved}</div>
             ) : (

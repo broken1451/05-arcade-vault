@@ -14,7 +14,7 @@ export function SkinPicker({
 }: Readonly<SkinPickerProps>) {
   const t = useMessages();
   return (
-    <div className="game-options">
+    <div className="game-options skin-picker">
       <label>
         {t.options.skin}
         <select

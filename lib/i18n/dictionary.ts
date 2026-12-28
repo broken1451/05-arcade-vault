@@ -220,6 +220,7 @@ const es = {
   dateLocale: "es-ES",
   touch: {
     startPrompt: "TOCA PARA EMPEZAR",
+    pauseHint: "TOCA REANUDAR PARA CONTINUAR",
     buttons: {
       left: "Izquierda",
       right: "Derecha",
@@ -619,6 +620,7 @@ const en: Messages = {
   dateLocale: "en-US",
   touch: {
     startPrompt: "TAP TO START",
+    pauseHint: "TAP RESUME TO CONTINUE",
     buttons: {
       left: "Left",
       right: "Right",

@@ -1,7 +1,7 @@
 # SPEC — Frogger: integración core del juego
 
-> **Estado:** Propuesto
-> **Depende de:** 06-games-table-leaderboard-supabase
+> **Estado:** aprobado
+> **Depende de:** 06-leaderboard-y-tabla-de-juegos
 > **Fecha:** 2026-05-20
 > **Objetivo:** Integrar Frogger (canvas puro, construido desde cero) como juego jugable en Arcade Vault con ID `frogger`, conectando score, vidas, nivel y game over con el HUD React y la play-page dedicada.
 

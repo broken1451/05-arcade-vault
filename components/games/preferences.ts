@@ -46,6 +46,9 @@ export const useSerpentinaSkin = () =>
 const ASTEROIDES_SKIN_IDS = ["classic", "neon", "retro"] as const;
 export const useAsteroidesSkin = () =>
   usePreference("av-asteroides-skin", ASTEROIDES_SKIN_IDS, "classic");
+const RANARIA_SKIN_IDS = ["classic", "neon", "retro"] as const;
+export const useRanariaSkin = () =>
+  usePreference("av-ranaria-skin", RANARIA_SKIN_IDS, "classic");
 export const useStartLevel = () => usePreference("av-caida-start-level", START_LEVELS, "1");
 export const useLang = () => usePreference("av-lang", LANGS, DEFAULT_LANG);
 // Diccionario del idioma elegido. El servidor pinta siempre el idioma por defecto.

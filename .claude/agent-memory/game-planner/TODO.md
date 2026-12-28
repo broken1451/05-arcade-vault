@@ -26,7 +26,6 @@ Lo crea y actualiza el agente `game-planner` con sus sugerencias.
 
 ## Aceptadas
 
-- [ ] **GLOTÓN** (gloton) · aceptado · 2026-12-28 · Laberinto con puntos y cuatro fantasmas con IA; mucho esfuerzo pero gran rejugabilidad.
 
 ## Hechas
 
@@ -36,6 +35,7 @@ Lo crea y actualiza el agente `game-planner` con sus sugerencias.
 - [x] **SERPENTINA** (serpentina) · implementado · Crece sin morder tu propia cola.
 - [x] **INVASORES** (invasores) · implementado · Defiende el planeta de filas alienígenas con un cañón horizontal y oleadas crecientes.
 - [x] **RANARIA** (ranaria) · implementado · Cruza carriles de coches y troncos a contrarreloj; mecánica nueva de esquivar.
+- [x] **GLOTÓN** (gloton) · implementado · 2026-12-28 · Laberinto con puntos y cuatro fantasmas con IA; mucho esfuerzo pero gran rejugabilidad.
 
 ## Descartadas
 

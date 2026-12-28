@@ -375,6 +375,9 @@ export function createAsteroids(
   let sentStats: GameStats | null = null;
   let frame: number | null = null;
   let lastTime: number | null = null;
+  // Tamaño del canvas en el último dibujo; 0 obliga a repintar.
+  let drawnWidth = 0;
+  let drawnHeight = 0;
   function spawnAsteroids(count: number) {
     const SAFE_DIST = 130;
     for (let i = 0; i < count; i++) {
@@ -499,6 +502,8 @@ export function createAsteroids(
   }
   // ── Draw ────────────────────────────────────────────────────────────────────
   function draw() {
+    drawnWidth = canvas.width;
+    drawnHeight = canvas.height;
     // Ajusta el mundo de 800×600 al tamaño real del canvas, centrado.
     scale = Math.min(canvas.width / W, canvas.height / H);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -540,13 +545,15 @@ export function createAsteroids(
     sentStats = { score, lives, level };
     callbacks.onStats(sentStats);
   }
-  // En pausa se sigue dibujando: redimensionar el canvas lo borra.
+  // En pausa solo se repinta si cambia el tamaño, que borra el canvas, o la skin.
   function loop(ts: number) {
     frame = requestAnimationFrame(loop);
     const dt = lastTime === null ? 0 : Math.min((ts - lastTime) / 1000, MAX_DT);
     lastTime = ts;
     if (!paused) update(dt);
-    draw();
+    const resized =
+      canvas.width !== drawnWidth || canvas.height !== drawnHeight;
+    if (!paused || resized) draw();
     emitStats();
     if (state === "gameover" && !gameOverSent) {
       gameOverSent = true;
@@ -581,6 +588,7 @@ export function createAsteroids(
     refreshTheme() {
       skin = readSkin();
       COLORS = resolvePalette(skin.colors);
+      drawnWidth = 0;
     },
     destroy() {
       stopLoop();

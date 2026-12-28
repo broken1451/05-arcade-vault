@@ -233,6 +233,9 @@ export function createInvasores(
   let frame: number | null = null;
   let lastTime: number | null = null;
   let sentStats: GameStats | null = null;
+  // Tamaño del canvas en el último dibujo; 0 obliga a repintar.
+  let drawnWidth = 0;
+  let drawnHeight = 0;
   // ── Partida ─────────────────────────────────────────────────────────────────
   function setState(next: State, time = 0) {
     state = next;
@@ -1009,6 +1012,8 @@ export function createInvasores(
     }
   }
   function draw() {
+    drawnWidth = canvas.width;
+    drawnHeight = canvas.height;
     const view = viewport();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = "#000";
@@ -1079,14 +1084,16 @@ export function createInvasores(
     sentStats = { score, lives, level: wave };
     callbacks.onStats(sentStats);
   }
-  // En pausa se sigue dibujando: redimensionar el canvas lo borra.
+  // En pausa solo se repinta si cambia el tamaño del canvas, que lo borra.
   function loop(ts: number) {
     frame = requestAnimationFrame(loop);
     const dt = lastTime === null ? 0 : Math.min(ts - lastTime, C.MAX_DT);
     lastTime = ts;
     const wasOver = state === "over";
     if (!paused) update(dt);
-    draw();
+    const resized =
+      canvas.width !== drawnWidth || canvas.height !== drawnHeight;
+    if (!paused || resized) draw();
     emitStats();
     if (!wasOver && state === "over") {
       callbacks.onGameOver(score, won ? { won: true, text: "" } : undefined);
@@ -1109,6 +1116,7 @@ export function createInvasores(
       running = true;
       paused = false;
       sentStats = null;
+      drawnWidth = 0;
       emitStats();
       frame = requestAnimationFrame(loop);
     },

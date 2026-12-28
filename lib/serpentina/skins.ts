@@ -1,4 +1,7 @@
 // Skins de SERPENTINA: solo cambian el dibujo; reglas, velocidad y puntos son del motor.
+import { createSprites } from "@/lib/canvas-sprites";
+// Copias del segmento del cuerpo con brillo: `shadowBlur` en cada uno hunde los FPS.
+const sprites = createSprites();
 export type SkinId = "classic" | "neon" | "retro";
 export interface Cell {
   x: number;
@@ -145,22 +148,28 @@ export const SKINS: Record<SkinId, Skin> = {
     },
     drawSnake({ ctx, cell, glow }, snake, dir) {
       const pad = 3;
-      ctx.save();
-      ctx.lineWidth = 1.5;
-      ctx.shadowColor = "#39ff14";
-      ctx.shadowBlur = 10 * glow;
-      ctx.strokeStyle = "#39ff14";
-      ctx.fillStyle = "rgba(57,255,20,0.18)";
+      const s = cell - pad * 2;
+      const paintSegment = (
+        target: CanvasRenderingContext2D,
+        scale: number,
+      ) => {
+        target.lineWidth = 1.5;
+        target.shadowColor = "#39ff14";
+        target.shadowBlur = 10 * scale;
+        target.strokeStyle = "#39ff14";
+        target.fillStyle = "rgba(57,255,20,0.18)";
+        target.fillRect(0, 0, s, s);
+        target.strokeRect(0, 0, s, s);
+      };
       for (let i = snake.length - 1; i >= 1; i--) {
-        const c = snake[i];
-        const x = c.x * cell + pad;
-        const y = c.y * cell + pad;
-        const s = cell - pad * 2;
-        ctx.fillRect(x, y, s, s);
-        ctx.strokeRect(x, y, s, s);
+        const x = snake[i].x * cell + pad;
+        const y = snake[i].y * cell + pad;
+        sprites.stamp(ctx, "neon-cuerpo", x, y, s, s, 16, paintSegment);
       }
       const head = snake[0];
+      ctx.save();
       ctx.shadowColor = "#00f6ff";
+      ctx.shadowBlur = 10 * glow;
       ctx.strokeStyle = "#00f6ff";
       ctx.fillStyle = "rgba(0,246,255,0.35)";
       ctx.lineWidth = 2;

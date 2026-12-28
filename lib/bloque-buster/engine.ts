@@ -52,6 +52,12 @@ export function createBloqueBuster(
   const sheet = new Image();
   sheet.onerror = () => console.error("No se pudo cargar el spritesheet");
   sheet.src = `${ASSETS}/spritesheet.png`;
+  // Tamaño del último dibujo; a 0 obliga a repintar aunque esté en pausa.
+  let drawnWidth = 0;
+  let drawnHeight = 0;
+  sheet.onload = () => {
+    drawnWidth = 0;
+  };
   const sheetReady = () => sheet.complete && sheet.naturalWidth > 0;
   // El skin activo viene del `data-skin` de la pantalla que contiene el canvas.
   const readSkin = () =>
@@ -263,6 +269,8 @@ export function createBloqueBuster(
     ctx.drawImage(sheet, sx, sy, sw, sh, x, y, w, h);
   }
   function draw() {
+    drawnWidth = canvas.width;
+    drawnHeight = canvas.height;
     const view = viewport();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = skin.background;
@@ -332,13 +340,15 @@ export function createBloqueBuster(
     sentStats = { score, lives, level };
     callbacks.onStats(sentStats);
   }
-  // En pausa se sigue dibujando: redimensionar el canvas lo borra.
+  // En pausa solo se repinta si cambian el tamaño (que borra el canvas), la skin o la imagen.
   function loop(ts: number) {
     frame = requestAnimationFrame(loop);
     const dt = lastTime === null ? 0 : Math.min((ts - lastTime) / 1000, MAX_DT);
     lastTime = ts;
     if (!paused && sheetReady()) update(dt);
-    draw();
+    const resized =
+      canvas.width !== drawnWidth || canvas.height !== drawnHeight;
+    if (!paused || resized) draw();
     emitStats();
     if (state === "gameover" && !gameOverSent) {
       gameOverSent = true;
@@ -361,6 +371,7 @@ export function createBloqueBuster(
       initGame();
       running = true;
       paused = false;
+      drawnWidth = 0;
       emitStats();
       frame = requestAnimationFrame(loop);
     },
@@ -374,6 +385,7 @@ export function createBloqueBuster(
     },
     refreshTheme() {
       skin = readSkin();
+      drawnWidth = 0;
     },
     destroy() {
       stopLoop();

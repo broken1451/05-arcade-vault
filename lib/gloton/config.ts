@@ -62,14 +62,37 @@ export interface LevelSpec {
   specterSpeed: number; // px/s
   fright: number; // s de espanto
   release: number; // s entre salidas de las grietas
+  gates: number; // s entre cambios de compuertas; 0 si no hay
 }
 export const LEVELS: readonly LevelSpec[] = [
-  { maze: 0, specterSpeed: 120, fright: 8, release: 4 },
-  { maze: 1, specterSpeed: 126, fright: 7, release: 3.5 },
-  { maze: 0, specterSpeed: 132, fright: 6.5, release: 3 },
-  { maze: 1, specterSpeed: 136, fright: 6, release: 3 },
-  { maze: 0, specterSpeed: 140, fright: 5, release: 2.5 },
-  { maze: 1, specterSpeed: 144, fright: 4.5, release: 2 },
-  { maze: 0, specterSpeed: 148, fright: 4, release: 2 },
-  { maze: 1, specterSpeed: 152, fright: 3.5, release: 1.5 },
+  { maze: 0, specterSpeed: 120, fright: 8, release: 4, gates: 0 },
+  { maze: 1, specterSpeed: 126, fright: 7, release: 3.5, gates: 0 },
+  { maze: 0, specterSpeed: 132, fright: 6.5, release: 3, gates: 8 },
+  { maze: 1, specterSpeed: 136, fright: 6, release: 3, gates: 8 },
+  { maze: 0, specterSpeed: 140, fright: 5, release: 2.5, gates: 7 },
+  { maze: 1, specterSpeed: 144, fright: 4.5, release: 2, gates: 7 },
+  { maze: 0, specterSpeed: 148, fright: 4, release: 2, gates: 6 },
+  { maze: 1, specterSpeed: 152, fright: 3.5, release: 1.5, gates: 6 },
 ];
+// Compuertas.
+export const GATE_WARNING_TIME = 1.5; // s de parpadeo antes de cerrarse
+// Eructo.
+export const BURP_COST = 10; // bocados
+export const BURP_RANGE = 4; // casillas por pasillos
+export const BURP_COOLDOWN = 3;
+export const BURP_FX_TIME = 0.3;
+export const STUN_TIME = 2;
+// Golosinas, en el orden de su ciclo.
+export const TREATS = [
+  { kind: "queso", points: 100 },
+  { kind: "guindilla", points: 200 },
+  { kind: "menta", points: 50 },
+] as const;
+export type TreatKind = (typeof TREATS)[number]["kind"];
+export const TREAT_AT = [70, 140] as const; // bocados comidos en el nivel
+export const TREAT_TIME = 9;
+export const TREAT_BLINK_TIME = 2;
+export const TREAT_MIN_DIST = 8; // casillas por pasillos
+export const CHEESE_BELLY = 10;
+export const CHILI_SPEED_FACTOR = 1.25;
+export const CHILI_TIME = 5;

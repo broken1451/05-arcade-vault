@@ -120,6 +120,16 @@ const es = {
         { keys: ["P", "Esc"], action: "Pausa" },
       ],
     },
+    gloton: {
+      title: "GLOTÓN",
+      startPrompt: "PULSA ESPACIO PARA EMPEZAR",
+      controls: [
+        { keys: ["←", "↑", "↓", "→", "WASD"], action: "Mover" },
+        { keys: ["Espacio"], action: "Eructar" },
+        { keys: ["M"], action: "Silenciar" },
+        { keys: ["P", "Esc"], action: "Pausa" },
+      ],
+    },
   },
   caida: {
     challenges: {
@@ -234,6 +244,7 @@ const es = {
       hardDrop: "Caída directa",
       hold: "Guardar pieza",
       leap: "Salto largo",
+      burp: "Eructar",
     },
   },
   catalog: {
@@ -520,6 +531,16 @@ const en: Messages = {
         { keys: ["P", "Esc"], action: "Pause" },
       ],
     },
+    gloton: {
+      title: "GLUTTON",
+      startPrompt: "PRESS SPACE TO START",
+      controls: [
+        { keys: ["←", "↑", "↓", "→", "WASD"], action: "Move" },
+        { keys: ["Space"], action: "Burp" },
+        { keys: ["M"], action: "Mute" },
+        { keys: ["P", "Esc"], action: "Pause" },
+      ],
+    },
   },
   caida: {
     challenges: {
@@ -634,6 +655,7 @@ const en: Messages = {
       hardDrop: "Hard drop",
       hold: "Hold piece",
       leap: "Long jump",
+      burp: "Burp",
     },
   },
   catalog: {

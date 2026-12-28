@@ -806,38 +806,60 @@ a {
   filter: drop-shadow(0 0 6px rgba(0, 255, 136, 0.6));
 }
 .cover-glot {
-  background: radial-gradient(circle at 50% 50%, #1a002a, #0a0a18);
+  background:
+    radial-gradient(
+      circle at 40% 50%,
+      rgba(255, 138, 0, 0.28),
+      transparent 70px
+    ),
+    radial-gradient(
+      circle at 14% 53%,
+      rgba(255, 0, 110, 0.24),
+      transparent 52px
+    ),
+    radial-gradient(circle at 50% 50%, #1a002a, #0a0a18);
 }
+/* La criatura: los ojos van en el fondo y la silueta, en la máscara. */
+.cover-glot::before {
+  content: "";
+  position: absolute;
+  left: 40%;
+  top: 50%;
+  width: 64px;
+  height: 76px;
+  transform: translate(-50%, -52%);
+  background:
+    radial-gradient(circle at 24px 33px, #000 0 4px, transparent 4.5px),
+    radial-gradient(circle at 46px 33px, #000 0 4px, transparent 4.5px),
+    radial-gradient(circle at 21px 33px, var(--ink) 0 8px, transparent 8.5px),
+    radial-gradient(circle at 43px 33px, var(--ink) 0 8px, transparent 8.5px),
+    var(--orange);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 38'%3E%3Cpath d='M2.9 24.9A14 14 0 1 1 29.1 24.9Z'/%3E%3Cpath d='M29.1 27.9A14 14 0 0 1 2.9 27.9Z'/%3E%3Cpath d='M5 14Q1 8 4 0Q8 5 13 7Z'/%3E%3Cpath d='M27 14Q31 8 28 0Q24 5 19 7Z'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+}
+/* El espectro que la persigue y los tres bocados que le quedan delante. */
 .cover-glot::after {
   content: "";
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 30% 50%, var(--yellow) 0 38px, transparent 39px),
-    radial-gradient(circle at 30% 50%, transparent 0 0, transparent 28px),
-    radial-gradient(circle at 70% 50%, var(--magenta) 0 6px, transparent 7px),
-    radial-gradient(circle at 82% 50%, var(--cyan) 0 6px, transparent 7px);
-  clip-path: polygon(
-    0 0,
-    30% 0,
-    30% 50%,
-    100% 30%,
-    100% 70%,
-    30% 50%,
-    30% 100%,
-    0 100%
-  );
-  filter: drop-shadow(0 0 8px rgba(245, 255, 0, 0.5));
-}
-.cover-glot::before {
-  content: "•••";
-  position: absolute;
-  left: 55%;
-  top: 47%;
-  color: var(--cyan);
-  letter-spacing: 6px;
-  font-size: 18px;
-  text-shadow: 0 0 6px var(--cyan);
+    linear-gradient(var(--yellow) 0 0) 68% 52% / 12px 12px no-repeat,
+    linear-gradient(var(--yellow) 0 0) 80% 52% / 12px 12px no-repeat,
+    linear-gradient(var(--yellow) 0 0) 92% 52% / 12px 12px no-repeat,
+    radial-gradient(circle at 24px 15px, #000 0 3.5px, transparent 4px) 10%
+      53% / 50px 40px no-repeat,
+    radial-gradient(circle at 22px 15px, var(--ink) 0 7px, transparent 7.5px)
+      10% 53% / 50px 40px no-repeat,
+    linear-gradient(var(--magenta) 0 0) 10% 53% / 50px 40px no-repeat;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0L10 5L5 10L0 5Z'/%3E%3C/svg%3E")
+      68% 52% / 12px 12px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0L10 5L5 10L0 5Z'/%3E%3C/svg%3E")
+      80% 52% / 12px 12px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0L10 5L5 10L0 5Z'/%3E%3C/svg%3E")
+      92% 52% / 12px 12px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 24'%3E%3Cpath d='M30 14Q19 0 11 1A11 11 0 0 0 11 23Q21 22 30 14Z'/%3E%3C/svg%3E")
+      10% 53% / 50px 40px no-repeat;
 }
 .cover-invaders {
   background: linear-gradient(180deg, #001a3a, #0a0a18);

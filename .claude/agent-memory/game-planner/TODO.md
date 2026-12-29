@@ -4,7 +4,6 @@ Lo crea y actualiza el agente `game-planner` con sus sugerencias.
 
 ## Pendientes
 
-- [ ] **GLOTÓN** (gloton) · alternativa · 2026-12-18 · Laberinto con puntos y cuatro fantasmas con IA; mucho esfuerzo pero gran rejugabilidad.
 - [ ] **GALAXIA** (galaxia) · pendiente · 2026-12-18 · Shooter vertical tipo Galaga, enemigos en picado. Esfuerzo medio. Solape parcial con invasores.
 - [ ] **DEFENSOR** (defensor) · pendiente · 2026-12-18 · Scroll horizontal cíclico, rescate de humanos. Esfuerzo alto.
 - [ ] **PONG NEÓN** (pong-neon) · pendiente · 2026-12-18 · Pong contra IA que mejora por rondas. Esfuerzo bajo. Posible solape con duelo-pixel.
@@ -27,7 +26,6 @@ Lo crea y actualiza el agente `game-planner` con sus sugerencias.
 
 ## Aceptadas
 
-Ninguna.
 
 ## Hechas
 
@@ -37,6 +35,7 @@ Ninguna.
 - [x] **SERPENTINA** (serpentina) · implementado · Crece sin morder tu propia cola.
 - [x] **INVASORES** (invasores) · implementado · Defiende el planeta de filas alienígenas con un cañón horizontal y oleadas crecientes.
 - [x] **RANARIA** (ranaria) · implementado · Cruza carriles de coches y troncos a contrarreloj; mecánica nueva de esquivar.
+- [x] **GLOTÓN** (gloton) · implementado · 2026-12-28 · Laberinto con puntos y cuatro fantasmas con IA; mucho esfuerzo pero gran rejugabilidad.
 
 ## Descartadas
 

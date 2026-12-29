@@ -3,6 +3,7 @@ import { createAsteroids } from "@/lib/asteroids/engine";
 import { createBloqueBuster } from "@/lib/bloque-buster/engine";
 import { createCaida } from "@/lib/caida/engine";
 import type { CreateGame, GameStats } from "@/lib/engine";
+import { createGloton } from "@/lib/gloton/engine";
 import type { Messages } from "@/lib/i18n/dictionary";
 import { createInvasores } from "@/lib/invasores/engine";
 import { createRanaria } from "@/lib/ranaria/engine";
@@ -105,6 +106,17 @@ const GAMES: Record<string, RealGame> = {
       LEFT,
       RIGHT,
       { code: "Space", labelKey: "leap", area: "a" },
+    ],
+    hud: { lives: 3, level: 1 },
+  },
+  gloton: {
+    create: createGloton,
+    touch: [
+      UP,
+      DOWN,
+      LEFT,
+      RIGHT,
+      { code: "Space", labelKey: "burp", area: "a" },
     ],
     hud: { lives: 3, level: 1 },
   },

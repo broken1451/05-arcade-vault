@@ -13,6 +13,7 @@
 
 Formato: `- AAAA-MM-DD · TÍTULO (id) · estado · motivo`
 
+- 2026-12-28 · GLOTÓN (gloton) · aceptado · el usuario pidió implementarlo con el agente game-jam; pendiente de entrar en `registry.ts`
 - 2026-12-23 · RANARIA (ranaria) · implementado · elegido por el usuario; SPEC 16 (`specs/16-ranaria-completa.md`), en rama `spec-16-ranaria-completa` sin mergear a main, con criterios de aceptación por verificar a mano
 - 2026-12-18 · INVASORES (invasores) · implementado · ficha simulada existente, ranking sin techo fácil, shooter de oleadas distinto a Asteroides, esfuerzo bajo-medio
 - 2026-12-18 · GALAXIA (galaxia) · sugerido · shooter vertical tipo Galaga, enemigos en picado; esfuerzo medio; solape parcial con invasores

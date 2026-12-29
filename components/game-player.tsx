@@ -10,12 +10,14 @@ import { CaidaOptions } from "@/components/games/caida-options";
 import { SkinPicker } from "@/components/games/skin-picker";
 import { SKIN_LIST as AST_SKINS } from "@/lib/asteroids/skins";
 import { SKIN_LIST as BB_SKINS } from "@/lib/bloque-buster/skins";
+import { SKIN_LIST as GLOT_SKINS } from "@/lib/gloton/skins";
 import { SKIN_LIST as RAN_SKINS } from "@/lib/ranaria/skins";
 import { SKIN_LIST as SERP_SKINS } from "@/lib/serpentina/skins";
 import {
   START_LEVELS,
   useAsteroidesSkin,
   useBloqueBusterSkin,
+  useGlotonSkin,
   useRanariaSkin,
   useSerpentinaSkin,
   useLang,
@@ -56,11 +58,14 @@ export function GamePlayer({ game }: { game: Game }) {
   const hasSerpSkins = game.id === "serpentina";
   const [ranSkin, setRanSkin] = useRanariaSkin();
   const hasRanSkins = game.id === "ranaria";
+  const [glotSkin, setGlotSkin] = useGlotonSkin();
+  const hasGlotSkins = game.id === "gloton";
   let skin: string = caidaSkin;
   if (hasAstSkins) skin = astSkin;
   else if (hasBbSkins) skin = bbSkin;
   else if (hasSerpSkins) skin = serpSkin;
   else if (hasRanSkins) skin = ranSkin;
+  else if (hasGlotSkins) skin = glotSkin;
   const [startLevel, setStartLevel] = useStartLevel();
   const theme = real?.extras ? savedTheme : "neon";
   const [challenge, setChallenge] = useState<GameOptions["challenge"]>(null);
@@ -237,6 +242,13 @@ export function GamePlayer({ game }: { game: Game }) {
           onChange={(id) => setRanSkin(id as typeof ranSkin)}
         />
       )}
+      {hasGlotSkins && (
+        <SkinPicker
+          value={glotSkin}
+          options={GLOT_SKINS}
+          onChange={(id) => setGlotSkin(id as typeof glotSkin)}
+        />
+      )}
       <div className="crt">
         <div
           className="crt-screen"
@@ -246,7 +258,8 @@ export function GamePlayer({ game }: { game: Game }) {
             hasAstSkins ||
             hasBbSkins ||
             hasSerpSkins ||
-            hasRanSkins
+            hasRanSkins ||
+            hasGlotSkins
               ? skin
               : undefined
           }

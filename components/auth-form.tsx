@@ -81,7 +81,7 @@ export function AuthForm() {
   };
   const signUp = async () => {
     if (!isValidName(name)) return setNameError("nameInvalid");
-    if (!isValidPassword(password)) return setPasswordError("passwordShort");
+    if (!isValidPassword(password)) return setPasswordError("passwordWeak");
     const supabase = createClient();
     if (await findProfileByName(supabase, name)) {
       return setNameError("nameTaken");

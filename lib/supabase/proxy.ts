@@ -4,7 +4,8 @@ import type { Database } from "@/lib/supabase/types";
 export async function updateSession(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) return NextResponse.next();
+  // `signedIn` queda en null cuando no se puede saber (faltan las variables).
+  if (!url || !key) return { response: NextResponse.next(), signedIn: null };
   let response = NextResponse.next({ request });
   const supabase = createServerClient<Database>(url, key, {
     cookies: {
@@ -27,6 +28,6 @@ export async function updateSession(request: NextRequest) {
   });
   // No añadir código entre createServerClient y getClaims(): valida el token
   // y refresca la sesión, y un fallo ahí puede cerrar sesiones al azar.
-  await supabase.auth.getClaims();
-  return response;
+  const { data } = await supabase.auth.getClaims();
+  return { response, signedIn: Boolean(data?.claims) };
 }

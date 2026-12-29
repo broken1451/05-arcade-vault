@@ -9,8 +9,12 @@ const NAME_REGEX = /^[A-ZÑ0-9_-]{3,10}$/;
 const RESERVED_NAMES = ["GUEST", "INVITADO"];
 export const isValidName = (name: string) =>
   NAME_REGEX.test(name) && !RESERVED_NAMES.includes(name);
+// Las letras y los símbolos son los que cuenta Supabase Auth, que exige lo
+// mismo: Ñ, las tildes y el espacio valen, pero no cumplen ningún requisito.
+const PASSWORD_REGEX =
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*()_+\-=\[\]{};'\\:"|<>?,./`~]).{8,}$/;
 export const isValidPassword = (password: string) =>
-  password.length >= PASSWORD_MIN;
+  PASSWORD_REGEX.test(password);
 // Solo rutas internas. Los navegadores ignoran tabuladores y saltos de línea
 // dentro de una URL, así que "/\t/dominio" saldría de la app.
 export function safeNext(next: string | null | undefined): string {
@@ -23,7 +27,7 @@ export type AuthErrorKey = keyof Messages["auth"]["errors"];
 const ERROR_KEYS: Record<string, AuthErrorKey> = {
   invalid_credentials: "credentials",
   email_not_confirmed: "unconfirmed",
-  weak_password: "passwordShort",
+  weak_password: "passwordWeak",
   same_password: "samePassword",
   over_request_rate_limit: "rateLimit",
   over_email_send_rate_limit: "rateLimit",

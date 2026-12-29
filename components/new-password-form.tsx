@@ -26,7 +26,7 @@ export function NewPasswordForm() {
     e.preventDefault();
     setError(null);
     setPasswordError(null);
-    if (!isValidPassword(password)) return setPasswordError("passwordShort");
+    if (!isValidPassword(password)) return setPasswordError("passwordWeak");
     setBusy(true);
     try {
       const { error: failure } = await createClient().auth.updateUser({
@@ -34,7 +34,7 @@ export function NewPasswordForm() {
       });
       if (!failure) return router.replace(DEFAULT_NEXT);
       const key = authErrorKey(failure);
-      if (key === "passwordShort" || key === "samePassword") {
+      if (key === "passwordWeak" || key === "samePassword") {
         setPasswordError(key);
       } else setError(key);
     } catch (failure) {

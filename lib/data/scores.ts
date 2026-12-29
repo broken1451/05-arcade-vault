@@ -29,17 +29,17 @@ export async function getTopScores(
   if (error) throw error;
   return data.map((row, i) => toScoreRow(row, i + 1));
 }
-// Mejor marca de un nombre, con su posición real en el ranking del juego.
+// Mejor marca de una cuenta, con su posición real en el ranking del juego.
 export async function getPlayerBest(
   client: Client,
   gameId: string,
-  name: string,
+  userId: string,
 ): Promise<ScoreRow | null> {
   const best = await client
     .from("scores")
     .select("name, score, created_at")
     .eq("game_id", gameId)
-    .eq("name", name)
+    .eq("user_id", userId)
     .order("score", { ascending: false })
     .order("created_at", { ascending: true })
     .limit(1)

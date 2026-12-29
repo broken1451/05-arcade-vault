@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>Reset your password / Cambia tu contraseña</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#0a0a0f;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0a0a0f">
+      <tr>
+        <td align="center" style="padding:32px 12px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0f0f18" style="max-width:480px;background-color:#0f0f18;border:1px solid #ff006e;">
+            <tr>
+              <td style="padding:20px 28px;border-bottom:4px double #ff006e;font-family:'Courier New',Courier,monospace;font-size:18px;font-weight:bold;letter-spacing:4px;color:#ff006e;">ARCADE VAULT</td>
+            </tr>
+            <tr>
+              <td lang="en" style="padding:24px 28px 0;">
+                <h1 style="margin:0 0 10px;font-family:'Courier New',Courier,monospace;font-size:20px;line-height:1.35;color:#e6e9ff;">Reset your password</h1>
+                <p style="margin:0;font-family:'Courier New',Courier,monospace;font-size:15px;line-height:1.6;color:#b9bde0;">Press the button to choose a new password.</p>
+              </td>
+            </tr>
+            <tr>
+              <td lang="es" style="padding:24px 28px 0;">
+                <h1 style="margin:0 0 10px;font-family:'Courier New',Courier,monospace;font-size:20px;line-height:1.35;color:#e6e9ff;">Cambia tu contraseña</h1>
+                <p style="margin:0;font-family:'Courier New',Courier,monospace;font-size:15px;line-height:1.6;color:#b9bde0;">Pulsa el botón para elegir una contraseña nueva.</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px 28px 24px;">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td bgcolor="#ff006e" style="background-color:#ff006e;">
+                      <a href="{{ .RedirectTo }}&amp;token_hash={{ .TokenHash }}&amp;type=recovery" style="display:inline-block;padding:14px 22px;font-family:'Courier New',Courier,monospace;font-size:15px;font-weight:bold;color:#0a0a0f;text-decoration:none;">New password / Nueva contraseña</a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:16px 28px 22px;border-top:1px solid #2a2d45;font-family:'Courier New',Courier,monospace;font-size:12px;line-height:1.6;color:#8a8fb5;">
+                <p lang="en" style="margin:0 0 8px;">The link works only once. If you didn't ask for this, ignore this email: your password stays the same.</p>
+                <p lang="es" style="margin:0;">El enlace solo sirve una vez. Si no lo has pedido, ignora este correo: tu contraseña no cambia.</p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

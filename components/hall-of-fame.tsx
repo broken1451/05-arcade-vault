@@ -18,12 +18,11 @@ export function HallOfFame({ games }: { games: Game[] }) {
   const [attempt, setAttempt] = useState(0);
   const game = localizeGame(games.find((g) => g.id === tab) ?? games[0], m);
   const ranked = game.hasLeaderboard;
-  // Mismo recorte que al guardar: ver game-player.
-  const playerName = user?.name.slice(0, 10).trim();
+  const userId = user?.id;
   // Cada respuesta se guarda con su clave: así nunca se pinta la de otra
   // pestaña, y "cargando" es simplemente no tener aún la de la clave actual.
   const key = `${game.id}|${attempt}`;
-  const bestKey = `${key}|${playerName}`;
+  const bestKey = `${key}|${userId}`;
   const [top, setTop] = useState<{ key: string; rows: ScoreRow[] | null }>();
   const [mine, setMine] = useState<{ key: string; row: ScoreRow | null }>();
   useEffect(() => {
@@ -42,9 +41,9 @@ export function HallOfFame({ games }: { games: Game[] }) {
     };
   }, [key, game.id, ranked]);
   useEffect(() => {
-    if (!ranked || !playerName) return;
+    if (!ranked || !userId) return;
     let stale = false;
-    getPlayerBest(createClient(), game.id, playerName)
+    getPlayerBest(createClient(), game.id, userId)
       .then((row) => {
         if (!stale) setMine({ key: bestKey, row });
       })
@@ -53,7 +52,7 @@ export function HallOfFame({ games }: { games: Game[] }) {
     return () => {
       stale = true;
     };
-  }, [bestKey, game.id, ranked, playerName]);
+  }, [bestKey, game.id, ranked, userId]);
   const loading = ranked && top?.key !== key;
   const failed = ranked && !loading && !top?.rows;
   const rows = (ranked && !loading && top?.rows) || [];

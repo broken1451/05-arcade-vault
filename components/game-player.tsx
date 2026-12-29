@@ -83,9 +83,10 @@ export function GamePlayer({ game }: { game: Game }) {
   // Se fija una sola vez, la acabe el motor o el botón de fin.
   const finish = (score: number) => setOver((previous) => previous ?? score);
   const [editedName, setEditedName] = useState<string | null>(null);
-  const [save, setSave] = useState<"idle" | "saving" | "saved" | "error">(
-    "idle",
-  );
+  // "taken": la base de datos rechaza el nombre porque es de una cuenta.
+  const [save, setSave] = useState<
+    "idle" | "saving" | "saved" | "taken" | "error"
+  >("idle");
   // Identifica el guardado en curso. Evita filas duplicadas y que una
   // respuesta tardía marque como guardada la partida siguiente.
   const pendingSave = useRef<symbol | null>(null);
@@ -94,8 +95,8 @@ export function GamePlayer({ game }: { game: Game }) {
   const waiting = real !== undefined && !started;
   const playing = real !== undefined && started && !isOver;
   // La sesión se hidrata tras el primer render, así que el nombre se deriva
-  // en lugar de copiarse a un estado inicial.
-  const name = editedName ?? user?.name.slice(0, 10) ?? t.player.guest;
+  // en lugar de copiarse a un estado inicial. Con cuenta, es siempre el suyo.
+  const name = user?.name ?? editedName ?? t.player.guest;
   useEffect(() => {
     if (real || isOver || paused) return;
     const t = setInterval(() => {
@@ -162,16 +163,18 @@ export function GamePlayer({ game }: { game: Game }) {
     const request = Symbol();
     pendingSave.current = request;
     setSave("saving");
-    let result: "saved" | "error" = "saved";
+    let result: "saved" | "taken" | "error" = "saved";
     try {
       await saveScore(createClient(), { gameId: game.id, name, score: over });
     } catch (error) {
       console.warn("No se pudo guardar la puntuación", error);
-      result = "error";
+      // 42501: la política de la base de datos no admite la fila.
+      const code = (error as { code?: string }).code;
+      result = code === "42501" ? "taken" : "error";
     }
     if (pendingSave.current !== request) return;
     // Tras guardar se deja el ref ocupado hasta la siguiente partida.
-    if (result === "error") pendingSave.current = null;
+    if (result !== "saved") pendingSave.current = null;
     setSave(result);
   };
   return (
@@ -421,15 +424,22 @@ export function GamePlayer({ game }: { game: Game }) {
             ) : (
               <>
                 <div className="input-row">
-                  <input
-                    value={name}
-                    disabled={save === "saving"}
-                    onChange={(e) =>
-                      setEditedName(e.target.value.toUpperCase().slice(0, 10))
-                    }
-                    placeholder={t.player.namePlaceholder}
-                    aria-label={t.player.nameLabel}
-                  />
+                  {user ? (
+                    <div className="account-score-name">{user.name}</div>
+                  ) : (
+                    <input
+                      value={name}
+                      disabled={save === "saving"}
+                      onChange={(e) => {
+                        setEditedName(
+                          e.target.value.toUpperCase().slice(0, 10),
+                        );
+                        if (save === "taken") setSave("idle");
+                      }}
+                      placeholder={t.player.namePlaceholder}
+                      aria-label={t.player.nameLabel}
+                    />
+                  )}
                   <button
                     type="button"
                     className="btn yellow"
@@ -439,6 +449,11 @@ export function GamePlayer({ game }: { game: Game }) {
                     {save === "saving" ? t.player.saving : t.player.save}
                   </button>
                 </div>
+                {save === "taken" && (
+                  <div className="mono modal-note error" role="alert">
+                    {t.player.nameBelongsToAccount}
+                  </div>
+                )}
                 {save === "error" && (
                   <div className="mono modal-note error" role="alert">
                     {t.player.saveError}

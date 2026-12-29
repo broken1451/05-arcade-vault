@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Arcade Vault: a platform to play retro-style games online and compete for the highest score. UI copy, code comments, specs and the README are in Spanish.
+Arcade Vault: a platform to play retro-style games online and compete for the highest score. The UI is bilingual (`en` by default, and `es`), with its copy in `lib/i18n/dictionary.ts` (game titles and descriptions come from Supabase and are translated through its `catalog`): add every new text in both languages. Code comments, specs and the README are in Spanish.
 
 Current state:
 
@@ -32,17 +32,20 @@ The project is spec-driven: every feature has a numbered spec in `specs/`.
 
 All four can only be started by the user. Skills live in `.agents/skills/`; `.claude/skills/` only holds symlinks to them. `spec` and `spec-impl` come from `Klerith/fernando-skills`, and `frontend-design` from `anthropics/skills` (`skills-lock.json`).
 
+Jam specs (`specs/game-jam/<game-id>/`) are titled `JAM-NN`. `/spec-impl` only looks in `specs/`, so an approved one must first be moved there with the next free number, updating its title and dependencies.
+
 ## Agents
 
-- `game-planner` (`.claude/agents/game-planner.md`): decides which game to add next and recommends one plus two alternatives. Use it before `/nuevo-juego`, when the user asks what game to add or wants ideas. It writes no code or specs.
-- Its state lives in `.claude/agent-memory/game-planner/`: `MEMORY.md` (recommended games and whether they were accepted or rejected) and `TODO.md` (every idea, alternatives included).
-- When the user accepts or rejects a suggestion, pass the decision and the reason to the agent so it records them. Don't edit those files by hand.
-- `game-jam` (`.claude/agents/game-jam.md`): given a theme, designs one game and writes at least two full specs (base game and expansion) in `specs/game-jam/<game-id>/`, without asking questions. Use it when the user gives a jam theme; use `game-planner` when they only want to decide which game to add. It writes no code.
-- `skin-designer` (`.claude/agents/skin-designer.md`): audits that every real game has at least three skins (`classic` default, `neon`, `retro`), using `caida` as reference, and writes a draft spec for what is missing. Use it when the user asks to review or complete skins. It writes no code; its state lives in `.claude/agent-memory/skin-designer/`.
-- `game-expander` (`.claude/agents/game-expander.md`): proposes expansions (modes, levels, power-ups, enemies, challenges) for real games only, ends every proposal by asking whether to apply it, and implements it itself (with lint and build) only after the user accepts. It touches no schema, `lib/engine.ts`, specs or other games, and does no commits. Use it when the user wants ideas to improve an existing game; use `game-planner` for new games and `skin-designer` for skins. Its state lives in `.claude/agent-memory/game-expander/` (`MEMORY.md`, `TODO.md`). Relay its final question to the user and pass the answer back to it.
-- `mobile-porter` (`.claude/agents/mobile-porter.md`): reviews every route on phone and tablet sizes, using spec 13 as the reference for the player, and fixes what looks or works wrong without changing desktop. Use it when the user asks to check or fix the mobile or responsive version. It touches no engines, schema or specs, saves no scores and does no commits. Its state lives in `.claude/agent-memory/mobile-porter/`.
-- `game-performance` (`.claude/agents/game-performance.md`): measures real games in a production build, fixes only the causes the measurements confirm and measures again, using spec 18 as the reference. It excludes `ranaria`, which is already optimized. Use it when the user says a game is slow or asks to measure or optimize one or all games. It only touches `lib/<game>/` (plus a shared `lib/canvas-sprites.ts` if needed), changes no rules or looks, saves no scores and does no commits. Its state lives in `.claude/agent-memory/game-performance/`.
-- Jam specs are always drafts titled `JAM-NN`. `/spec-impl` only looks in `specs/`, so an approved one must first be moved there with the next free number, updating its title and dependencies.
+For an agent's limits, process and memory, read its definition in `.claude/agents/<name>.md`.
+
+- [`game-planner`](.claude/agents/game-planner.md): recommends which game to add next. It writes no code or specs.
+- [`game-jam`](.claude/agents/game-jam.md): turns a theme into one game with at least two full draft specs. It writes no code.
+- [`game-expander`](.claude/agents/game-expander.md): proposes expansions for an existing real game and implements them only once the user accepts.
+- [`skin-designer`](.claude/agents/skin-designer.md): implements the missing skins (`classic`, `neon`, `retro`) of the games it is given. It does nothing if no game is named.
+- [`mobile-porter`](.claude/agents/mobile-porter.md): reviews and fixes the phone and tablet version without changing desktop.
+- [`game-performance`](.claude/agents/game-performance.md): measures and optimizes real games (except `ranaria`, already optimized) without changing rules or looks.
+
+When the user accepts or rejects a proposal from `game-planner` or `game-expander`, pass the decision and the reason back to that agent so it records them. Don't edit `.claude/agent-memory/` by hand.
 
 ## Stack and conventions
 
@@ -66,12 +69,15 @@ All four can only be started by the user. Skills live in `.agents/skills/`; `.cl
 
 ### Games
 
-- `lib/engine.ts` defines the contract: each engine exports a `CreateGame` function that takes a canvas and the `onStats` / `onGameOver` callbacks, and returns `start`, `pause`, `resume` and `destroy`.
-- Engines live in `lib/<game>/engine.ts`: plain TypeScript and canvas, no React. Assets and their `CREDITS.md` go in `public/games/<id>/`.
+- `lib/engine.ts` defines the contract: each engine exports a `CreateGame` function that takes a canvas, the `onStats` / `onGameOver` callbacks and optional `options` (start level, challenge, language), and returns `start`, `pause`, `resume`, `destroy` and an optional `refreshTheme` (re-reads theme and skin).
+- Engines live in `lib/<game>/engine.ts`: plain TypeScript and canvas, no React. The folder matches the game `id`, except `asteroides`, which is in `lib/asteroids/`. Assets and their `CREDITS.md` go in `public/games/<id>/`.
 - `components/games/registry.ts` maps a game `id` to its engine, HUD fields and gamepad buttons (`touch`, required). Visible texts (title, controls, credit) live in `lib/i18n/dictionary.ts`. Games not listed there get the simulated arena.
 - `components/games/touch-controls.tsx` is the on-screen gamepad (MK-II, spec 17), shown with `(pointer: coarse), (max-width: 620px)`; `game-start.tsx` uses the same query. It has fixed `up`/`down`/`left`/`right`/`a`/`b` slots (dimmed when unused) and an optional `c`. New games only declare `touch`; see `.agents/skills/nuevo-juego/integracion.md`.
-- `components/game-player.tsx` owns the HUD, start screen, pause, game-over modal and score saving. Engines must not draw any of these.
-- `extras: true` in the registry enables themes, skins, sound, challenges and the full pause menu. Only `caida` uses it, and that UI is specific to it.
+- `lib/canvas-sprites.ts` is a shared cache of pre-drawn canvas sprites; use it for expensive drawing that doesn't change between frames.
+- `components/game-player.tsx` owns the start screen, pause, game-over modal and score saving, and renders the HUD through `components/game-hud.tsx`, so that score changes don't re-render the player. Engines must not draw any of these.
+- `extras: true` in the registry enables screen themes, sound controls, challenges, the full pause menu and `caida`'s own skin selector. Only `caida` uses it, and that UI is specific to it.
+- Skins: `asteroides`, `bloque-buster`, `serpentina`, `ranaria` and `gloton` have `classic` (default), `neon` and `retro`, defined in the engine folder's `skins.ts`, saved through `components/games/preferences.ts` and chosen with `components/games/skin-picker.tsx`. `caida` has `neon` (default), `retro`, `pastel` and `pixel`, but no `classic`. `invasores` has no skins.
+- Sound: `caida`, `bloque-buster`, `invasores`, `ranaria` and `gloton` share the mute setting in `lib/caida/audio.ts`.
 
 To add a game, follow `.agents/skills/nuevo-juego/integracion.md`: engine, assets, registry entry, and a migration that sets `has_leaderboard = true`.
 

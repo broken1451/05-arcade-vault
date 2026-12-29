@@ -59,7 +59,7 @@ En el código y la base de datos:
 - RLS activo en `games`, `scores` y `profiles`; la clave pública no puede modificar ni borrar puntuaciones.
 - `next.config.ts` añade `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Strict-Transport-Security` y `Permissions-Policy`.
 - Las contraseñas nuevas piden 8 caracteres o más, con minúscula, mayúscula, número y símbolo (`lib/auth.ts`). Las anteriores siguen sirviendo para entrar.
-- `proxy.ts` redirige a `/auth` a quien entra sin sesión en `/auth/nombre` o `/auth/nueva-clave`.
+- `proxy.ts` redirige a `/auth` a quien entra sin sesión en `/auth/nombre` o `/auth/nueva-clave`, y saca de `/auth` a quien ya tiene la sesión iniciada.
 - `rls_auto_enable()` no se puede ejecutar con la API.
 
 Ajustes a mano en el panel de Supabase (**pendientes de comprobar**: el 2026-12-29 la API seguía aceptando contraseñas de 6 caracteres sin requisitos):

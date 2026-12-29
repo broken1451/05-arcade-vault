@@ -21,6 +21,10 @@ export function safeNext(next: string | null | undefined): string {
   if (!next || !next.startsWith("/")) return DEFAULT_NEXT;
   if (next[1] === "/" || next[1] === "\\") return DEFAULT_NEXT;
   if (/[\u0000-\u001f]/.test(next)) return DEFAULT_NEXT;
+  // "/.//dominio" se convierte en "//dominio" al resolver la ruta.
+  if (new URL(next, "http://localhost").pathname.startsWith("//")) {
+    return DEFAULT_NEXT;
+  }
   return next;
 }
 export type AuthErrorKey = keyof Messages["auth"]["errors"];

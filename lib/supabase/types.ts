@@ -50,6 +50,25 @@ export type Database = {
         }
         Relationships: []
       }
+      profiles: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
       scores: {
         Row: {
           created_at: string
@@ -57,6 +76,7 @@ export type Database = {
           id: number
           name: string
           score: number
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -65,6 +85,7 @@ export type Database = {
           id?: never
           name: string
           score: number
+          user_id?: string | null
         }
         Update: {
           created_at?: string
@@ -72,6 +93,7 @@ export type Database = {
           id?: never
           name?: string
           score?: number
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -86,6 +108,13 @@ export type Database = {
             columns: ["game_id"]
             isOneToOne: false
             referencedRelation: "games"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scores_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]

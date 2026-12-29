@@ -10,7 +10,7 @@ Current state:
 
 - **Playable games:** `asteroides`, `caida` (Tetris), `bloque-buster` (Arkanoid), `serpentina` (Snake), `invasores`, `ranaria` (road and river crossing) and `gloton` (original maze game), each with a real leaderboard.
 - **Simulated games:** `duelo-pixel` only shows a decorative arena with a fake score, and has no leaderboard.
-- **Login is simulated:** `lib/session.tsx` only stores a name in `localStorage` (`av_user`); the password is ignored. Supabase Auth is not wired to the UI, so scores are saved anonymously under a free-form name.
+- **Accounts are real (spec 20):** Supabase Auth with email, Google and GitHub. Each account has a unique, fixed player name that signs its scores. Guests can still play and save under a free-form name, except a name that belongs to an account.
 
 ## Commands
 
@@ -66,6 +66,17 @@ When the user accepts or rejects a proposal from `game-planner` or `game-expande
 - `/games` (library), `/games/[id]` (detail and leaderboard), `/games/[id]/jugar` (player), `/salon` (Hall of Fame), `/auth`.
 - `/about`: contact form, sent with Resend from the Server Action in `app/about/actions.ts`.
 - `/api/health/supabase`: connection check.
+- `/auth/recuperar`, `/auth/nueva-clave` and `/auth/nombre`: password recovery and name selection.
+- `/auth/confirm` (email links) and `/auth/callback` (Google and GitHub): route handlers that open the session.
+
+### Accounts
+
+- `lib/session.tsx` exposes `status` (`loading`, `guest`, `needs-name`, `ready`), `user`, `refresh` and `signOut`. An account without a name is redirected to `/auth/nombre` from any route outside `/auth/*`. Don't call Supabase with `await` inside `onAuthStateChange`.
+- The profile is created when the email is confirmed, not at sign-up. The chosen name travels in the user metadata (`player_name`).
+- `lib/auth.ts` holds the name and password rules, `safeNext` (use it for every `next` parameter) and the error translation.
+- Signing in with a name goes through the Server Action in `app/auth/actions.ts`, which never returns the email.
+- `lib/supabase/admin.ts` uses the secret key and bypasses RLS: server only.
+- Email templates live in `supabase/templates/` and are pasted by hand into the Supabase dashboard. `/auth/confirm` accepts their `token_hash` and also the `code` of Supabase's default templates, which only works in the browser that asked for the email.
 
 ### Games
 
@@ -83,12 +94,12 @@ To add a game, follow `.agents/skills/nuevo-juego/integracion.md`: engine, asset
 
 ### Data (Supabase)
 
-- The database is the only source for the game catalog: tables `games` and `scores`, and view `game_stats` (best score and plays). `lib/games.ts` only has types and categories.
-- Use `lib/data/games.ts` and `lib/data/scores.ts` for queries instead of querying from components.
-- Clients in `lib/supabase/`: `client.ts` (browser), `server.ts` (server, with cookies) and `public.ts` (server, public data without a session). `proxy.ts` at the root refreshes the session.
+- The database is the only source for the game catalog: tables `games`, `scores` and `profiles` (one public name per account, never the email), and view `game_stats` (best score and plays). `lib/games.ts` only has types and categories.
+- Use `lib/data/games.ts`, `lib/data/scores.ts` and `lib/data/profiles.ts` for queries instead of querying from components.
+- Clients in `lib/supabase/`: `client.ts` (browser), `server.ts` (server, with cookies) and `public.ts` (server, public data without a session) and `admin.ts` (server, secret key). `proxy.ts` at the root refreshes the session.
 - Schema changes go in a new file in `supabase/migrations/`, applied with the Supabase MCP server (`.mcp.json`). If the schema changes, regenerate `lib/supabase/types.ts`.
-- RLS allows public reads and score inserts only for games with `has_leaderboard`. Constraints: score is an integer from 0 to 1,000,000, and name is 1 to 10 characters.
+- RLS allows public reads and score inserts only for games with `has_leaderboard`. Guests can't use the name of an account; accounts can only save under their own name, and the database fills `scores.user_id` (never send it). Constraints: score is an integer from 0 to 1,000,000, and name is 1 to 10 characters; account names are 3 to 10 of `A-Z`, `Ñ`, `0-9`, `_`, `-`.
 
 ### Environment
 
-Copy `.env.example` to `.env.local`. Supabase needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; the contact form needs `RESEND_API_KEY` and `CONTACT_TO_EMAIL`.
+Copy `.env.example` to `.env.local`. Supabase needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; the contact form needs `RESEND_API_KEY` and `CONTACT_TO_EMAIL`; signing in with a name needs `SUPABASE_SECRET_KEY` (never with a `NEXT_PUBLIC_` prefix).

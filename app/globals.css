@@ -311,6 +311,80 @@ a {
 .av-nav .hamburger {
   display: none;
 }
+/* menú de cuenta */
+.account-menu {
+  position: relative;
+}
+.av-nav .account-trigger {
+  padding-block: 7px;
+  padding-inline: 10px 14px;
+  color: var(--ink);
+}
+.avatar {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  background: var(--bg-3);
+  border: 1px solid var(--cyan);
+  box-shadow: 0 0 8px rgba(0, 245, 255, 0.45);
+}
+.avatar img,
+.avatar svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.account-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.account-card .avatar {
+  width: 44px;
+  height: 44px;
+}
+.account-card > div {
+  min-width: 0;
+}
+.account-caret {
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1;
+}
+.account-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 250px;
+  padding: 16px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  box-shadow: 0 0 24px rgba(0, 245, 255, 0.18);
+}
+.account-panel[hidden] {
+  display: none;
+}
+.account-name {
+  font-family: var(--pixel);
+  font-size: 11px;
+  color: var(--cyan);
+}
+.account-email {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--ink-dim);
+  overflow-wrap: anywhere;
+}
+.account-panel .btn,
+.account-mobile .btn {
+  width: 100%;
+}
+.account-mobile {
+  padding: 14px 12px;
+  border-bottom: 1px dashed var(--line-2);
+}
 /* selector ES/EN */
 .lang-switch {
   display: inline-flex;
@@ -387,6 +461,10 @@ a {
     padding: 10px;
     font-size: 9px;
     letter-spacing: 0.08em;
+  }
+  /* En el móvil basta la foto: el nombre va dentro del desplegable. */
+  .account-trigger-name {
+    display: none;
   }
   .av-nav .lang-switch.in-bar {
     display: none;
@@ -1756,6 +1834,75 @@ a {
   padding: 12px;
   font-size: 9px;
 }
+.auth-subtitle {
+  margin-top: 6px;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--ink-faint);
+}
+.auth-title {
+  margin: 22px 0 10px;
+  font-family: var(--pixel);
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+}
+.auth-text {
+  margin: 0 0 18px;
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+  color: var(--ink-dim);
+  overflow-wrap: anywhere;
+}
+.field-hint,
+.field-error {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink-dim);
+}
+.field-error {
+  color: var(--magenta);
+}
+.field input[aria-invalid="true"] {
+  border-color: var(--magenta);
+}
+.auth-alert {
+  margin: 4px 0 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--magenta);
+  background: rgba(255, 0, 110, 0.08);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.auth-ok {
+  margin-top: 8px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--green);
+}
+.btn.auth-wide {
+  width: 100%;
+  margin-top: 10px;
+}
+.auth-link {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 11px;
+  text-align: right;
+  color: var(--ink-dim);
+  text-decoration: underline;
+}
+.auth-link:hover {
+  color: var(--cyan);
+}
+.auth-terms {
+  margin-top: 18px;
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--ink-faint);
+}
 /* ===== salón ===== */
 .av-hall {
   max-width: 1200px;
@@ -3121,6 +3268,17 @@ a {
   text-align: center;
   font-size: 12px;
   color: var(--ink-faint);
+}
+.account-score-name {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  border: 1px dashed var(--line);
+  font-family: var(--pixel);
+  font-size: 11px;
+  color: var(--cyan);
 }
 .modal-note {
   margin: 16px 0;

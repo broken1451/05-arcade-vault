@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { AccountCard, AccountMenu } from "@/components/account-menu";
 import { LangSwitch } from "@/components/lang-switch";
 import { useMessages } from "@/components/games/preferences";
 import { useSession } from "@/lib/session";
@@ -18,6 +19,10 @@ export function Nav() {
   ];
   const isAuth = pathname.startsWith("/auth");
   const close = () => setOpen(false);
+  // Para volver a la página de origen después de entrar.
+  const signInHref = isAuth
+    ? "/auth"
+    : `/auth?next=${encodeURIComponent(pathname)}`;
   return (
     <>
       <nav className="av-nav">
@@ -29,7 +34,11 @@ export function Nav() {
         </Link>
         <div className="links">
           {links.map((l) => (
-            <Link key={l.href} href={l.href} className={l.active ? "active" : ""}>
+            <Link
+              key={l.href}
+              href={l.href}
+              className={l.active ? "active" : ""}
+            >
               {l.label}
             </Link>
           ))}
@@ -41,11 +50,10 @@ export function Nav() {
         </div>
         <LangSwitch className="in-bar" />
         {user ? (
-          <button type="button" className="btn ghost auth-btn" onClick={signOut}>
-            {user.name} ▾
-          </button>
+          // La clave cierra el desplegable al cambiar de página.
+          <AccountMenu key={pathname} user={user} onSignOut={signOut} />
         ) : (
-          <Link href="/auth" className="btn auth-btn">
+          <Link href={signInHref} className="btn auth-btn">
             {t.signIn}
           </Link>
         )}
@@ -58,22 +66,63 @@ export function Nav() {
           ≡
         </button>
       </nav>
-      <div className={"av-mobile-backdrop" + (open ? " open" : "")} onClick={close}></div>
-      <aside className={"av-mobile-panel" + (open ? " open" : "")}>
-        <div className="pixel neon-cyan" style={{ fontSize: 11, marginBottom: 16 }}>
+      <div
+        className={"av-mobile-backdrop" + (open ? " open" : "")}
+        onClick={close}
+      ></div>
+      <aside
+        className={"av-mobile-panel" + (open ? " open" : "")}
+        inert={!open}
+      >
+        <div
+          className="pixel neon-cyan"
+          style={{ fontSize: 11, marginBottom: 16 }}
+        >
           {t.menuTitle}
         </div>
         {links.map((l) => (
-          <Link key={l.href} href={l.href} className={l.active ? "active" : ""} onClick={close}>
+          <Link
+            key={l.href}
+            href={l.href}
+            className={l.active ? "active" : ""}
+            onClick={close}
+          >
             {l.label}
           </Link>
         ))}
-        <Link href="/auth" className={isAuth ? "active" : ""} onClick={close}>
-          {user ? t.account : t.signIn}
-        </Link>
+        {user ? (
+          <div className="account-mobile">
+            <AccountCard user={user} />
+            <button
+              type="button"
+              className="btn magenta"
+              onClick={() => {
+                close();
+                signOut();
+              }}
+            >
+              {t.signOut}
+            </button>
+          </div>
+        ) : (
+          <Link
+            href={signInHref}
+            className={isAuth ? "active" : ""}
+            onClick={close}
+          >
+            {t.signIn}
+          </Link>
+        )}
         <LangSwitch className="in-panel" />
         <div style={{ flex: 1 }}></div>
-        <div className="pixel" style={{ fontSize: 9, color: "var(--ink-faint)", letterSpacing: "0.16em" }}>
+        <div
+          className="pixel"
+          style={{
+            fontSize: 9,
+            color: "var(--ink-faint)",
+            letterSpacing: "0.16em",
+          }}
+        >
           {t.credits}
         </div>
       </aside>

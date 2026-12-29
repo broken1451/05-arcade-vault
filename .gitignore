@@ -2,6 +2,9 @@
 
 .playwright-mcp/*
 
+# logs del agente audit-app: detallan fallos de seguridad
+/audit-logs/
+
 # dependencies
 /node_modules
 /.pnp

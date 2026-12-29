@@ -39,7 +39,8 @@ export function AuthForm() {
   const [passwordError, setPasswordError] = useState<AuthErrorKey | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null); // "revisa tu correo"
   const [resent, setResent] = useState(false);
-  // Con la sesión iniciada no hay nada que hacer aquí.
+  // Con la sesión iniciada no hay nada que hacer aquí. Al abrir la página ya
+  // redirige `proxy.ts`; esto cubre los enlaces internos y el propio acceso.
   useEffect(() => {
     if (status === "ready") router.replace(next);
     if (status === "needs-name") {
@@ -81,7 +82,7 @@ export function AuthForm() {
   };
   const signUp = async () => {
     if (!isValidName(name)) return setNameError("nameInvalid");
-    if (!isValidPassword(password)) return setPasswordError("passwordShort");
+    if (!isValidPassword(password)) return setPasswordError("passwordWeak");
     const supabase = createClient();
     if (await findProfileByName(supabase, name)) {
       return setNameError("nameTaken");
@@ -147,6 +148,10 @@ export function AuthForm() {
       )}
     </>
   );
+  // Sin formulario mientras se navega, para que no se vea un instante.
+  if (status === "ready" || status === "needs-name") {
+    return <div className="av-auth-wrap" />;
+  }
   if (sentTo) {
     return (
       <AuthCard>

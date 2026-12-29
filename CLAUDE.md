@@ -44,6 +44,7 @@ For an agent's limits, process and memory, read its definition in `.claude/agent
 - [`skin-designer`](.claude/agents/skin-designer.md): implements the missing skins (`classic`, `neon`, `retro`) of the games it is given. It does nothing if no game is named.
 - [`mobile-porter`](.claude/agents/mobile-porter.md): reviews and fixes the phone and tablet version without changing desktop.
 - [`game-performance`](.claude/agents/game-performance.md): measures and optimizes real games (except `ranaria`, already optimized) without changing rules or looks.
+- [`audit-app`](.claude/agents/audit-app.md): audits the security of the database and the app and reports findings with recommended fixes. It writes only one log per audit in `audit-logs/` (ignored by Git) and `references/security/auditorias.md`, with what was audited, when, and the state of each finding. It reads Supabase through the read-only `supabase-lectura` MCP server.
 
 When the user accepts or rejects a proposal from `game-planner` or `game-expander`, pass the decision and the reason back to that agent so it records them. Don't edit `.claude/agent-memory/` by hand.
 
@@ -52,11 +53,12 @@ When the user accepts or rejects a proposal from `game-planner` or `game-expande
 - Next.js 16.5.1, React 19.3.1, TypeScript (strict), Tailwind CSS v4 via the `@tailwindcss/turbopack` loader (`next.config.ts`), Supabase, and Resend for email.
 - App Router only, under `app/`. Path alias `@/*` maps to the repo root (not `src/`).
 - This Next.js version has breaking changes from older releases. Per `AGENTS.md`, read the relevant guide in `node_modules/next/dist/docs/` before writing Next.js code, and heed deprecation notices. For example, use the global `LayoutProps<"/">` and `PageProps<"/games/[id]">` helpers instead of hand-written props, and `proxy.ts` instead of `middleware.ts`.
+- `next.config.ts` adds five security headers to responses (spec 21). There is no `Content-Security-Policy`.
 - `cacheComponents` is on: request-time data must be read inside `<Suspense>`, with `connection()` where needed (see `lib/data/games.ts`). Navigating away hides a route without unmounting it, so client state must be reset explicitly (see the `useLayoutEffect` in `components/game-player.tsx`).
 - `app/globals.css` holds the whole design: palette variables, component classes, `cover-*` game covers and screen themes. The app is always dark. Tailwind is imported **without preflight** on purpose, because the design relies on browser default styles.
 - `next dev` regenerates the managed blocks in `AGENTS.md`; commit it along with your work rather than reverting it.
 - A `PostToolUse` hook (`.claude/hooks/format-and-lint.sh`) runs on every Write/Edit: it removes all blank lines from TS/JS/JSON/CSS files, then runs Prettier and ESLint with `--fix`. Don't add the blank lines back.
-- `references/` holds design templates, original games and assets. It is source material, not app code: don't edit it, and ignore the `CLAUDE.md`, specs and skills inside it.
+- `references/` holds design templates, original games and assets. It is source material, not app code: don't edit it (except `security/auditorias.md`, kept by `audit-app`), and ignore the `CLAUDE.md`, specs and skills inside it.
 
 ## Architecture
 
@@ -73,9 +75,10 @@ When the user accepts or rejects a proposal from `game-planner` or `game-expande
 
 - `lib/session.tsx` exposes `status` (`loading`, `guest`, `needs-name`, `ready`), `user`, `refresh` and `signOut`. An account without a name is redirected to `/auth/nombre` from any route outside `/auth/*`. Don't call Supabase with `await` inside `onAuthStateChange`.
 - The profile is created when the email is confirmed, not at sign-up. The chosen name travels in the user metadata (`player_name`).
-- `lib/auth.ts` holds the name and password rules, `safeNext` (use it for every `next` parameter) and the error translation.
+- `lib/auth.ts` holds the name and password rules (new passwords: 8+ with lowercase, uppercase, number and symbol, mirrored in the Supabase dashboard; sign-in never validates the format), `safeNext` (use it for every `next` parameter) and the error translation.
 - Signing in with a name goes through the Server Action in `app/auth/actions.ts`, which never returns the email.
 - `lib/supabase/admin.ts` uses the secret key and bypasses RLS: server only.
+- `proxy.ts` redirects guests from `/auth/nombre` and `/auth/nueva-clave` to `/auth`, and sends signed-in users who open `/auth` to `next`; every other route is public.
 - Email templates live in `supabase/templates/` and are pasted by hand into the Supabase dashboard. `/auth/confirm` accepts their `token_hash` and also the `code` of Supabase's default templates, which only works in the browser that asked for the email.
 
 ### Games

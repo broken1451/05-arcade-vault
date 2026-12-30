@@ -3717,3 +3717,77 @@ a {
     animation: none;
   }
 }
+/* ===== contador Pokémon ===== */
+.poke {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 40px 16px 64px;
+  text-align: center;
+}
+.poke-title {
+  margin: 0;
+  font-family: var(--pixel);
+  font-size: clamp(16px, 4vw, 26px);
+  color: var(--cyan);
+  text-shadow: 0 0 14px rgba(0, 245, 255, 0.55);
+}
+.poke-screen {
+  display: grid;
+  place-items: center;
+  width: min(100%, 420px);
+  aspect-ratio: 1;
+  padding: 16px;
+  border: 2px solid var(--cyan);
+  border-radius: 18px;
+  background: radial-gradient(circle, var(--bg-3) 0%, var(--bg-2) 70%);
+  box-shadow:
+    0 0 24px rgba(0, 245, 255, 0.35),
+    inset 0 0 40px rgba(0, 245, 255, 0.12);
+}
+.poke-screen > * {
+  grid-area: 1 / 1;
+}
+.poke-screen p {
+  margin: 0;
+  max-width: 24ch;
+  color: var(--ink-dim);
+}
+/* Silueta mientras carga; al llegar la imagen se revela. */
+.poke-art {
+  width: 100%;
+  height: auto;
+  opacity: 0;
+}
+.poke-art.is-ready {
+  opacity: 1;
+  animation: poke-reveal 450ms ease-out;
+}
+@keyframes poke-reveal {
+  0%,
+  35% {
+    filter: brightness(0) invert(1) drop-shadow(0 0 12px var(--cyan));
+  }
+  100% {
+    filter: none;
+  }
+}
+.poke-count {
+  font-family: var(--pixel);
+  font-size: clamp(40px, 12vw, 72px);
+  color: var(--yellow);
+  text-shadow: 0 0 20px rgba(245, 255, 0, 0.5);
+}
+.poke-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .poke-art.is-ready {
+    animation: none;
+  }
+}

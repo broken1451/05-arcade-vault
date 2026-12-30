@@ -1,15 +1,20 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { safeNext } from "@/lib/auth";
 import { updateSession } from "@/lib/supabase/proxy";
-// Rutas que solo tienen sentido con la sesión iniciada (spec 21). El resto es
-// público: los invitados juegan y guardan puntuaciones.
+// Rutas que solo tienen sentido con la sesión iniciada (spec 21) y la de jugar,
+// reservada a cuentas registradas. El resto es público.
 const PRIVATE_PATHS = ["/auth/nombre", "/auth/nueva-clave"];
+const PLAY_PATH = /^\/games\/[^/]+\/jugar$/;
 export async function proxy(request: NextRequest) {
   const { response, signedIn } = await updateSession(request);
   // En minúsculas porque Next sirve igual `/Auth/Nombre`.
   const path = request.nextUrl.pathname.toLowerCase().replace(/\/$/, "");
   let target: string | null = null;
   if (signedIn === false && PRIVATE_PATHS.includes(path)) target = "/auth";
+  // Tras entrar, `next` devuelve al juego que se quería abrir.
+  if (signedIn === false && PLAY_PATH.test(path)) {
+    target = `/auth?next=${encodeURIComponent(request.nextUrl.pathname)}`;
+  }
   // Con sesión, `/auth` no llega a cargarse. Solo al abrir la página: si se
   // redirigiera también la precarga de un enlace, Next la guardaría y, tras
   // cerrar sesión, ese enlace seguiría sin llevar a `/auth`.

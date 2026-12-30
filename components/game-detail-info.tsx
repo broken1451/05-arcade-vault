@@ -25,19 +25,36 @@ export function GameDetailInfo({ game: raw }: Readonly<{ game: Game }>) {
         </div>
         <div>
           <div className="l">{t.bestGlobal}</div>
-          <div className="v" style={{ color: "var(--magenta)", textShadow: "0 0 6px rgba(255,0,110,0.5)" }}>
+          <div
+            className="v"
+            style={{
+              color: "var(--magenta)",
+              textShadow: "0 0 6px rgba(255,0,110,0.5)",
+            }}
+          >
             {game.best === null ? "—" : formatNumber(game.best, m.numberLocale)}
           </div>
         </div>
         <div>
           <div className="l">{t.difficulty}</div>
-          <div className="v" style={{ color: "var(--yellow)", textShadow: "0 0 6px rgba(245,255,0,0.5)" }}>
+          <div
+            className="v"
+            style={{
+              color: "var(--yellow)",
+              textShadow: "0 0 6px rgba(245,255,0,0.5)",
+            }}
+          >
             ★ ★ ★ ☆ ☆
           </div>
         </div>
       </div>
       <div className="detail-actions">
-        <Link href={`/games/${game.id}/jugar`} className="btn xl pulse">
+        {/* Sin precarga: Next guardaría la redirección del invitado y la repetiría tras entrar. */}
+        <Link
+          href={`/games/${game.id}/jugar`}
+          prefetch={false}
+          className="btn xl pulse"
+        >
           {t.playNow}
         </Link>
         <Link href="/games" className="btn ghost lg">

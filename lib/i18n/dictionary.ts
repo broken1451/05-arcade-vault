@@ -396,6 +396,16 @@ const es = {
     sendError: "[ERROR] No se pudo transmitir el mensaje.",
     sendAnother: "ENVIAR OTRO MENSAJE",
   },
+  pokemon: {
+    title: "CONTADOR POKÉMON",
+    empty: "Pulsa +1 para que aparezca el primer Pokémon.",
+    loading: "Cargando…",
+    error: "No se pudo cargar la imagen. Revisa tu conexión y sigue con +1.",
+    counter: "Contador",
+    add: "+1",
+    reset: "REINICIAR",
+    alt: (n: number) => `Pokémon número ${n}`,
+  },
   auth: {
     subtitle: "ACCESO AL SISTEMA · v2.6",
     signInTab: "INICIAR SESIÓN",
@@ -845,6 +855,16 @@ const en: Messages = {
     received: (name: string) => `> MESSAGE RECEIVED. WE WILL REPLY SOON. THANKS, ${name}.`,
     sendError: "[ERROR] The message could not be transmitted.",
     sendAnother: "SEND ANOTHER MESSAGE",
+  },
+  pokemon: {
+    title: "POKÉMON COUNTER",
+    empty: "Press +1 to make the first Pokémon appear.",
+    loading: "Loading…",
+    error: "The image could not load. Check your connection and keep pressing +1.",
+    counter: "Counter",
+    add: "+1",
+    reset: "RESET",
+    alt: (n: number) => `Pokémon number ${n}`,
   },
   auth: {
     subtitle: "SYSTEM ACCESS · v2.6",

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { GameHud, type GameHudHandle } from "@/components/game-hud";
 import { GameCanvas } from "@/components/games/game-canvas";
@@ -33,7 +34,16 @@ import { useSession } from "@/lib/session";
 import { formatNumber, MESSAGES } from "@/lib/i18n/dictionary";
 import { createClient } from "@/lib/supabase/client";
 export function GamePlayer({ game }: { game: Game }) {
-  const { user } = useSession();
+  const { status, user } = useSession();
+  const router = useRouter();
+  // `proxy.ts` no ve el cierre de sesión con la partida abierta ni la vuelta
+  // atrás a una ruta que Next conserva: se comprueba también aquí.
+  useEffect(() => {
+    if (status !== "guest") return;
+    router.replace(
+      `/auth?next=${encodeURIComponent(`/games/${game.id}/jugar`)}`,
+    );
+  }, [status, game.id, router]);
   const [lang] = useLang();
   const t = MESSAGES[lang];
   const fmt = (n: number) => formatNumber(n, t.numberLocale);

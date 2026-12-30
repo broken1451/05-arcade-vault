@@ -10,7 +10,7 @@ Current state:
 
 - **Playable games:** `asteroides`, `caida` (Tetris), `bloque-buster` (Arkanoid), `serpentina` (Snake), `invasores`, `ranaria` (road and river crossing) and `gloton` (original maze game), each with a real leaderboard.
 - **Simulated games:** `duelo-pixel` only shows a decorative arena with a fake score, and has no leaderboard.
-- **Accounts are real (spec 20):** Supabase Auth with email, Google and GitHub. Each account has a unique, fixed player name that signs its scores. Guests can still play and save under a free-form name, except a name that belongs to an account.
+- **Accounts are real (spec 20):** Supabase Auth with email, Google and GitHub. Each account has a unique, fixed player name that signs its scores. Playing requires an account (`proxy.ts` and `components/game-player.tsx`); guests can only browse. The database still accepts guest scores under a free-form name, except a name that belongs to an account.
 
 ## Commands
 
@@ -78,7 +78,7 @@ When the user accepts or rejects a proposal from `game-planner` or `game-expande
 - `lib/auth.ts` holds the name and password rules (new passwords: 8+ with lowercase, uppercase, number and symbol, mirrored in the Supabase dashboard; sign-in never validates the format), `safeNext` (use it for every `next` parameter) and the error translation.
 - Signing in with a name goes through the Server Action in `app/auth/actions.ts`, which never returns the email.
 - `lib/supabase/admin.ts` uses the secret key and bypasses RLS: server only.
-- `proxy.ts` redirects guests from `/auth/nombre` and `/auth/nueva-clave` to `/auth`, and sends signed-in users who open `/auth` to `next`; every other route is public.
+- `proxy.ts` redirects guests from `/auth/nombre`, `/auth/nueva-clave` and `/games/[id]/jugar` to `/auth`, and sends signed-in users who open `/auth` to `next`; every other route is public.
 - Email templates live in `supabase/templates/` and are pasted by hand into the Supabase dashboard. `/auth/confirm` accepts their `token_hash` and also the `code` of Supabase's default templates, which only works in the browser that asked for the email.
 
 ### Games

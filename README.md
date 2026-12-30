@@ -24,7 +24,7 @@ npx skills@latest add Klerith/fernando-skills
 
 ## Cuentas de jugador
 
-Se puede jugar como invitado o con una cuenta de Supabase Auth (correo, Google o GitHub). Cada cuenta tiene un nombre único y fijo que firma sus puntuaciones; los invitados guardan con nombre libre, salvo que sea el de una cuenta.
+Para jugar hace falta una cuenta de Supabase Auth (correo, Google o GitHub); sin ella se pueden ver los juegos y los rankings. Cada cuenta tiene un nombre único y fijo que firma sus puntuaciones.
 
 | Ruta                | Función                               |
 | ------------------- | ------------------------------------- |
